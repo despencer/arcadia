@@ -1,8 +1,8 @@
 use std::io::{Result, Error, ErrorKind};
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap};
 use rand_distr::{Normal, Distribution};
 use crate::arcadia::actors::Body;
-use crate::arcadia::values::{Seed, Values, ValueData, Port};
+use crate::arcadia::values::{Seed, Values, Plain, Queue, Port};
 use crate::arcadia::storage::{Reader,Writer,Factory,Stored};
 use crate::arcadia::blueprints::BluePrint;
 
@@ -115,13 +115,14 @@ impl Unit for CreditSensor
 
  fn tick(&mut self, values: &mut Values, body: &mut Body)
  {
-  values.set(self.credits, ValueData::from( self.variator.variate(body.get_credits() as f32) ));
+//  values.set(self.credits, ValueData::from( self.variator.variate(body.get_credits() as f32) ));
+  *values.get_mut(self.credits) = self.variator.variate(body.get_credits() as f32);
  }
 
  fn make(&mut self, bp: &BluePrint, _root: &BluePrint, values: &mut Values, node: &String) -> Result<()>
  {
   self.variator.set( bp.get_u32(0)? );
-  self.credits = values.make(node, &"credits".to_string(), ValueData::from(0.0));
+  self.credits = values.make::<Plain, f32>(node, "credits");
   Ok(())
  }
 }
@@ -173,9 +174,11 @@ impl Unit for BirthSignal
  fn tick(&mut self, values: &mut Values, _body: &mut Body)
  {
   let mut rng = rand::thread_rng();
-  let ValueData::FValue{ value: credits} = values.get(self.credits) else { panic!("Wrong data type for credits") };
+//  let ValueData::FValue{ value: credits} = values.get(self.credits) else { panic!("Wrong data type for credits") };
+  let credits = values.get(self.credits);
   let value = (credits / self.scale) + self.threshold;
-  values.set(self.birth, ValueData::from( self.selector.sample(&mut rng) < value ));
+//  values.set(self.birth, ValueData::from( self.selector.sample(&mut rng) < value ));
+  *values.get_mut(self.birth) = self.selector.sample(&mut rng) < value;
  }
 
  fn make(&mut self, bp: &BluePrint, _root: &BluePrint, values: &mut Values, node: &String) -> Result<()>
@@ -184,8 +187,8 @@ impl Unit for BirthSignal
   self.threshold = bp.get_f32(1)?;
   self.variation = bp.get_u32(2)?;
   self.selector = Normal::new(0.0, (self.variation as f32)/1000.0).unwrap();
-  self.credits = values.make(node, &"credits".to_string(), ValueData::from(0.0));
-  self.birth = values.make(node, &"birth".to_string(), ValueData::from(false));
+  self.credits = values.make::<Plain, f32>(node, "credits");
+  self.birth = values.make::<Plain, bool>(node, "birth");
   Ok( () )
  }
 }
@@ -219,16 +222,18 @@ impl Unit for BirthCredit
  }
  fn tick(&mut self, values: &mut Values, body: &mut Body)
  {
-  let ValueData::BValue{ value: birth} = values.get(self.birth) else { panic!("Wrong data type for birth") };
+//  let ValueData::BValue{ value: birth} = values.get(self.birth) else { panic!("Wrong data type for birth") };
+  let birth = values.get_mut(self.birth);
   if *birth
      {
-     values.set(self.birth, ValueData::from( false ));
+     *birth = false;
      let mut giveaway = self.giveaway.sample();
      giveaway = body.take_credits(giveaway);
      if giveaway > 0
         {
-        let &mut ValueData::Seeds { value: ref mut birthcredits} = values.get_mut(self.birthcredits) else { panic!("Wrong data type for birthcredits") };
-        birthcredits.push_back( Seed::new(giveaway) );
+//        let &mut ValueData::Seeds { value: ref mut birthcredits} = values.get_mut(self.birthcredits) else { panic!("Wrong data type for birthcredits") };
+//        birthcredits.push_back( Seed::new(giveaway) );
+          values.push(self.birthcredits, Seed::new(giveaway) );
         }
      }
  }
@@ -236,8 +241,8 @@ impl Unit for BirthCredit
  fn make(&mut self, bp: &BluePrint, _root: &BluePrint, values: &mut Values, node: &String) -> Result<()>
  {
   self.giveaway.set( bp.get_u32(0)? );
-  self.birth = values.make(node, &"birth".to_string(), ValueData::from(false));
-  self.birthcredits = values.make(node, &"birthcredits".to_string(), ValueData::new_seeds() );
+  self.birth = values.make::<Plain, bool>(node, "birth");
+  self.birthcredits = values.make::<Queue, Seed>(node, "birthcredits");
   Ok( () )
  }
 }
@@ -276,7 +281,13 @@ impl Unit for ChildMaker
 
  fn tick(&mut self, values: &mut Values, _body: &mut Body)
  {
-  let &mut ValueData::Seeds { value: ref mut birthcredits} = values.get_mut(self.birthcredits) else { panic!("Wrong data type for birthcredits") };
+  while let Some(mut seed) = values.pop::<Seed>(self.birthcredits)
+    {
+    let bp = self.blueprints.variate(&self.variator);
+    seed.seed = bp.make();
+    values.push(self.seeds, seed);
+    }
+/*  let &mut ValueData::Seeds { value: ref mut birthcredits} = values.get_mut(self.birthcredits) else { panic!("Wrong data type for birthcredits") };
   let mut buf : VecDeque<Seed> = VecDeque::new();
 
   while birthcredits.len() > 0
@@ -290,15 +301,15 @@ impl Unit for ChildMaker
      let bp = self.blueprints.variate(&self.variator);
      seed.seed = bp.make();
      seeds.push_back(seed);
-     }
+     }*/
  }
 
  fn make(&mut self, bp: &BluePrint, root: &BluePrint, values: &mut Values, node: &String) -> Result<()>
  {
   self.variator.set( bp.get_u32(0)? );
   self.blueprints = bp.get_reference(1, root)?.clone();
-  self.birthcredits = values.make(node, &"birthcredits".to_string(), ValueData::new_seeds() );
-  self.seeds = values.make(node, &"seeds".to_string(), ValueData::new_seeds() );
+  self.birthcredits = values.make::<Queue, Seed>(node, "birthcredits");
+  self.seeds = values.make::<Queue, Seed>(node, "seeds");
   Ok( () )
  }
 
@@ -327,18 +338,20 @@ impl Unit for Spawner
  }
  fn tick(&mut self, values: &mut Values, body: &mut Body)
  {
-  let &mut ValueData::Seeds { value: ref mut seeds} = values.get_mut(self.seeds) else { panic!("Wrong data type for seeds") };
+  while let Some(seed) = values.pop::<Seed>(self.seeds)
+    { body.birth(seed); }
+/*  let &mut ValueData::Seeds { value: ref mut seeds} = values.get_mut(self.seeds) else { panic!("Wrong data type for seeds") };
 
   while seeds.len() > 0
      {
      let seed = seeds.pop_front().unwrap();
      body.birth(seed);
-     }
+     }*/
  }
 
  fn make(&mut self, _bp: &BluePrint, _root: &BluePrint, values: &mut Values, node: &String) -> Result<()>
  {
-  self.seeds = values.make(node, &"seeds".to_string(), ValueData::new_seeds() );
+  self.seeds = values.make::<Queue, Seed>(node, "seeds");
   Ok(())
  }
 }

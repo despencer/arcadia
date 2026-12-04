@@ -10,6 +10,7 @@ units:
      ports:
        - name: credits
          type: f32
+         slot: value
    - name: BirthSignal
      id: 3
      data:
@@ -22,8 +23,10 @@ units:
      ports:
        - name: credits
          type: f32
+         slot: value
        - name: birth
          type: bool
+         slot: value
    - name: BirthCredit
      id: 4
      data:
@@ -32,8 +35,10 @@ units:
      ports:
        - name: birth
          type: bool
+         slot: value
        - name: birthcredits
-         type: seeds
+         type: Seed
+         slot: queue
    - name: ChildMaker
      id: 5
      data:
@@ -43,23 +48,29 @@ units:
          type: blueprint
      ports:
        - name: birthcredits
-         type: seeds
+         type: Seed
+         slot: queue
        - name: seeds
-         type: seeds
+         type: Seed
+         slot: queue
    - name: Spawner
      id: 6
      data: []
      ports:
        - name: seeds
-         type: seeds
+         type: Seed
+         slot: queue
+#       - name: "/interface/output"
+#         type: "Message.Universe"
+#         kind: queue
 values:
    - type: f32
      id: 1
    - type: bool
      id: 2
-   - type: seeds
+   - type: Seed
      id: 3
-   - type: blueprint
+   - type: "Message.Universe"
      id: 4
 interfaces:
    - message: Actor
@@ -80,7 +91,7 @@ interfaces:
                 - name: home
                   type: u64
                 - name: seed
-                  type: seeds
+                  type: Seed
           - type: Feed
             id: 4
             parameters:

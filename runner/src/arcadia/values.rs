@@ -10,6 +10,9 @@ pub struct Seed
  pub seed: Box<Compartment>
 }
 
+pub struct Plain;
+pub struct Queue;
+
 impl Seed
 {
  pub fn new(credits: u32) -> Seed
@@ -39,35 +42,234 @@ impl Stored for Seed
 
 }
 
+pub trait PlainAccess<T>
+{
+ fn get(&self) -> &T;
+ fn get_mut(&mut self) -> &mut T;
+}
+
+pub trait QueueAccess<T>
+{
+ fn push(&mut self, value:T);
+ fn pop(&mut self) -> Option<T>;
+}
+
 #[derive(Default, Debug, Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
 pub struct Port(pub usize);
 
-pub enum ValueData
+pub enum Data
 {
  FValue { value: f32 },
  BValue { value: bool },
- Seeds { value: VecDeque<Seed> }
+ Seed { value: Seed },
 }
 
-impl From<f32> for ValueData
+impl Data
 {
- fn from(value: f32) -> Self { Self::FValue { value: value } }
+ const FLOAT: u8 = 1;
+ const BOOL: u8 = 2;
+ const SEED: u8 = 3;
 }
 
-impl From<bool> for ValueData
+impl Stored for Data
 {
- fn from(value: bool) -> Self { Self::BValue { value: value } }
+ fn save(&self, writer: &mut Writer) -> Result<()>
+ {
+  match &self
+    {
+    Self::FValue {value} => { writer.u8(Self::FLOAT)?; writer.f32(*value) },
+    Self::BValue {value} => { writer.u8(Self::BOOL)?; writer.bool(*value) },
+    Self::Seed {value} => { writer.u8(Self::SEED)?; value.save(writer) },
+    }
+ }
 }
 
-impl ValueData
+impl Factory for Data
 {
- pub fn new_seeds() -> Self { Self::Seeds { value: VecDeque::new() } }
+ fn load(reader: &mut Reader) -> Result<Self>
+ {
+  let value = match reader.u8()?
+    {
+    Self::FLOAT => Self::FValue { value: reader.f32()? },
+    Self::BOOL => Self::BValue { value: reader.bool()? },
+    Self::SEED => Self::Seed { value: Seed::load(reader)? },
+    _ => return Err(Error::new(ErrorKind::InvalidData, "Unknown value"))
+    };
+  Ok( value )
+ }
+}
+
+impl From<f32> for Data { fn from(value: f32) -> Self { Self::FValue { value: value } } }
+impl From<bool> for Data { fn from(value: bool) -> Self { Self::BValue { value: value } } }
+impl From<Seed> for Data { fn from(value: Seed) -> Self { Self::Seed { value: value } } }
+
+impl TryFrom<Data> for f32
+{
+ type Error = &'static str; 
+ fn try_from(data: Data) -> std::result::Result<f32, Self::Error>
+ {
+   let Data::FValue { value } = data else { return Err("Wrong data type"); };
+    Ok(value)
+  }
+}
+
+impl TryFrom<Data> for bool
+{
+ type Error = &'static str; 
+ fn try_from(data: Data) -> std::result::Result<bool, Self::Error>
+ {
+   let Data::BValue { value } = data else { return Err("Wrong data type"); };
+    Ok(value)
+  }
+}
+
+impl TryFrom<Data> for Seed
+{
+ type Error = &'static str; 
+ fn try_from(data: Data) -> std::result::Result<Seed, Self::Error>
+ {
+   let Data::Seed { value } = data else { return Err("Wrong data type"); };
+    Ok(value)
+  }
+}
+
+impl PlainAccess<bool> for Data
+{
+ fn get(&self) -> &bool
+  {
+   let Self::BValue {value} = self else { panic!("Wrong data type") };
+   value
+  }
+ fn get_mut(&mut self) -> &mut bool
+  {
+   let &mut Self::BValue {ref mut value} = self else { panic!("Wrong data type") };
+   value
+  }
+}
+
+impl PlainAccess<f32> for Data
+{
+ fn get(&self) -> &f32
+  {
+   let Self::FValue {value} = self else { panic!("Wrong data type") };
+   value
+  }
+ fn get_mut(&mut self) -> &mut f32
+  {
+   let &mut Self::FValue {ref mut value} = self else { panic!("Wrong data type") };
+   value
+  }
+}
+
+impl PlainAccess<Seed> for Data
+{
+ fn get(&self) -> &Seed
+  {
+   let Self::Seed {value} = self else { panic!("Wrong data type") };
+   value
+  }
+ fn get_mut(&mut self) -> &mut Seed
+  {
+   let &mut Self::Seed {ref mut value} = self else { panic!("Wrong data type") };
+   value
+  }
+}
+
+impl Data
+{
+ pub fn new<V: Default + Into<Self>>() -> Self
+    { V::default().into() }
+}
+
+pub enum Slot
+{
+ Plain { data: Data },
+ Queue { data: VecDeque<Data> },
+}
+
+impl Slot
+{
+ const PLAIN: u8 = 1;
+ const QUEUE: u8 = 2;
+}
+
+impl Stored for Slot
+{
+ fn save(&self, writer: &mut Writer) -> Result<()>
+ {
+  match &self
+    {
+    Self::Plain {data} => { writer.u8(Self::PLAIN)?; data.save(writer) },
+    Self::Queue {data} => { writer.u8(Self::QUEUE)?; writer.vecdeque(data) },
+    }
+ }
+}
+
+impl Factory for Slot
+{
+ fn load(reader: &mut Reader) -> Result<Self>
+ {
+  let value = match reader.u8()?
+    {
+    Self::PLAIN => Self::Plain { data: Data::load(reader)? },
+    Self::QUEUE => Self::Queue { data: VecDeque::load(reader)? },
+    _ => return Err(Error::new(ErrorKind::InvalidData, "Unknown value"))
+    };
+  Ok( value )
+ }
+}
+
+pub trait MakeSlot<S, V>
+{
+ fn make() -> Self;
+}
+
+impl<V> MakeSlot<Plain, V> for Slot where V:Default, V:Into<Data>
+{
+ fn make() -> Self { Self::Plain { data: Data::new::<V>() } }
+}
+
+impl<V> MakeSlot<Queue, V> for Slot
+{
+ fn make() -> Self { Self::Queue { data: VecDeque::<Data>::new() } }
+}
+
+impl<V> PlainAccess<V> for Slot where Data:PlainAccess<V>
+{
+ fn get(&self) -> &V
+ {
+  let Self::Plain {data} = self else { panic!("Wrong data type") };
+  data.get()
+ }
+ fn get_mut(&mut self) -> &mut V
+ {
+  let Self::Plain {data} = self else { panic!("Wrong data type") };
+  data.get_mut()
+ }
+}
+
+impl<V> QueueAccess<V> for Slot where Data:PlainAccess<V>, Data: From<V>, V: TryFrom<Data>
+{
+ fn push(&mut self, value:V)
+ {
+  let &mut Self::Queue {ref mut data} = self else { panic!("Wrong data type") };
+  data.push_back(Data::from(value));
+ }
+
+ fn pop(&mut self) -> Option<V>
+ {
+  let &mut Self::Queue {ref mut data} = self else { panic!("Wrong data type") };
+  if let Some(value) = data.pop_front()
+      { V::try_from(value).ok() }
+   else
+      { None }
+ }
 }
 
 pub struct Value
 {
  name: String,
- value: ValueData
+ slot: Slot,
 }
 
 impl std::fmt::Debug for Value
@@ -75,24 +277,13 @@ impl std::fmt::Debug for Value
  fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result { write!(f, "{}", &self.name)  }
 }
 
-impl Value
-{
- const FLOAT: u8 = 1;
- const BOOL: u8 = 2;
- const SEEDS: u8 = 3;
-}
 
 impl Stored for Value
 {
  fn save(&self, writer: &mut Writer) -> Result<()>
  {
   writer.utf8(&self.name)?;
-  match &self.value
-    {
-    ValueData::FValue {value} => { writer.u8(Self::FLOAT)?; writer.f32(*value) }
-    ValueData::BValue {value} => { writer.u8(Self::BOOL)?; writer.bool(*value) }
-    ValueData::Seeds {value} => { writer.u8(Self::SEEDS)?; writer.vecdeque(value) }
-    }
+  self.slot.save(writer)
  }
 }
 
@@ -101,14 +292,8 @@ impl Factory for Value
  fn load(reader: &mut Reader) -> Result<Self>
  {
   let name = reader.utf8()?;
-  let value = match reader.u8()?
-    {
-    Self::FLOAT => ValueData::FValue { value: reader.f32()? },
-    Self::BOOL => ValueData::BValue { value: reader.bool()? },
-    Self::SEEDS => { let mut seeds: VecDeque<Seed> = VecDeque::new(); reader.vecdeque(&mut seeds)?; ValueData::Seeds { value: seeds } },
-    _ => return Err(Error::new(ErrorKind::InvalidData, "Unknown value"))
-    };
-  Ok( Value { name, value } )
+  let slot = Slot::load(reader)?;
+  Ok( Value { name, slot } )
  }
 }
 
@@ -142,7 +327,7 @@ impl Values
   return format!("{node}{name}/");
  }
 
- pub fn make(&mut self, node: &String, name: &String, value: ValueData) -> Port
+ pub fn make<S, V>(&mut self, node: &str, name: &str) -> Port where Slot: MakeSlot<S, V>
  {
   let fullname = format!("{node}{name}");
   for i in 0..self.values.len()
@@ -150,22 +335,31 @@ impl Values
     if self.values[i].name == fullname
        { return Port(i); }
     }
-  self.values.push( Value { name: fullname, value } );
+  self.values.push( Value { name: fullname, slot: <Slot as MakeSlot<S, V>>::make() } );
   Port(self.values.len()-1)
  }
 
- pub fn get(&self, index:Port) -> &ValueData
+}
+
+impl Values 
+{
+ pub fn get<V>(&self, index:Port) -> &V where Slot:PlainAccess<V>
  {
-  &self.values[index.0].value
+  self.values[index.0].slot.get()
  }
 
- pub fn get_mut(&mut self, index:Port) -> &mut ValueData
+ pub fn get_mut<V>(&mut self, index:Port) -> &mut V where Slot:PlainAccess<V>
  {
-  &mut self.values[index.0].value
+  self.values[index.0].slot.get_mut()
  }
 
- pub fn set(&mut self, index:Port, value:ValueData)
+ pub fn push<V>(&mut self, index:Port, value:V) where Slot:QueueAccess<V>
  {
-  self.values[index.0].value = value;
+  self.values[index.0].slot.push(value);
+ }
+
+ pub fn pop<V>(&mut self, index:Port) -> Option<V> where Slot:QueueAccess<V>
+ {
+  self.values[index.0].slot.pop()
  }
 }

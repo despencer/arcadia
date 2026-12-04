@@ -193,3 +193,13 @@ impl Stored for u64
  fn save(&self, writer: &mut Writer) -> Result<()>
   { writer.u64(*self) }
 }
+
+impl<T:Factory> Factory for VecDeque<T>
+{
+ fn load(reader: &mut Reader) -> Result<Self>
+   {
+   let mut q = VecDeque::<T>::new();
+   reader.vecdeque(&mut q)?;
+   Ok(q)
+   }
+}

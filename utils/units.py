@@ -60,14 +60,17 @@ class Member:
 class Port:
     def __init__(self):
         self.name = ''
-        self.value = None
+        self.slot = None
 
     @classmethod
     def load(cls, jp, structure):
         p = cls()
         p.name = "/generation/" + jp['name']
-        p.value = structure.get_value(jp['type'])
+        p.slot = Slot.load(jp, structure)
         return p
+
+    def make(self):
+        return self.slot.make(self.name)
 
 class Unit:
     def __init__(self):
@@ -150,12 +153,14 @@ class MessageType:
     def __init__(self):
         self.version = 1
         self.name = None
+        self.message = None
         self.variants = {}
 
     @classmethod
     def load(cls, jmessage, structure):
         message = cls()
-        message.name = jmessage['message']
+        message.message = jmessage['message']
+        message.name = 'Message.' + message.message
         for jvar in jmessage['variants']:
             var = Variant.load(jvar, structure)
             var.type = message
@@ -167,7 +172,53 @@ class MessageType:
             raise Exception(f'Wrong version of message {self.name}')
         return self.variants[reader.u8()].read(reader)
 
-class Value:
+class Slot:
+    def __init__(self):
+        self.kind = None
+        self.access = 'value'
+
+    @classmethod
+    def load(cls, jp, structure):
+        s = cls()
+        s.kind = structure.get_value_type(jp['type'])
+        if 'slot' in jp:
+            s.access = jp['slot']
+        return s
+
+    def make(self, name):
+        if self.access == 'value':
+            default = self.kind.default()
+        elif self.access == 'queue':
+            default = []
+        else:
+            raise Exception(f"Unknown slot type {self.access}")
+        return arcadia.Value(self, name, default)
+
+    @classmethod
+    def read(cls, structure, reader, name):
+        s = cls()
+        s.access = {1:'value', 2:'queue'}[reader.u8()]
+        if s.access == 'value':
+            s.kind = structure.valueids[reader.u8()]
+            value = s.kind.read(reader, name)
+            value.meta = s
+        elif s.access == 'queue':
+            value = arcadia.Value(s, name, [])
+            reader.array(value.value, lambda x: structure.valueids[reader.u8()].read(reader, name) )
+        return value
+
+    def write(self, writer, value):
+        writer.utf8(value.name)
+        if self.access == 'value':
+            writer.u8(1)
+            self.kind.write(writer, value)
+        elif self.access == 'queue':
+            writer.u8(2)
+            writer.array(value.value, arcadia.Value.save)
+        else:
+            raise Exception("Unknown slot type")
+
+class ValueType:
     def __init__(self):
         self.id = 0
         self.kind = None
@@ -179,6 +230,9 @@ class Value:
         v.kind = structure.get_kind(jv['type'])
         return v
 
+    def default(self):
+        return self.kind.default
+
     def make(self, name):
         return arcadia.Value(self, name, self.kind.default)
 
@@ -186,14 +240,13 @@ class Value:
         return arcadia.Value(self, name, self.kind.read(reader))
 
     def write(self, writer, value):
-        writer.utf8(value.name)
         writer.u8(self.id)
         self.kind.write(writer, value.value)
 
 class Structure:
     def __init__(self):
         self.kinds = { 'u32':SimpleType('u32', 0), 'u64':SimpleType('u64', 0), 'f32':SimpleType('f32', 0.0), 'bool':SimpleType('bool', False),
-                       'seeds': ArrayType('seeds', CommonType('Seed', self, arcadia.Seed)), 'Seed':CommonType('Seed', self, arcadia.Seed),
+                       'Seed':CommonType('Seed', self, arcadia.Seed),
                        'blueprint': CommonType('Blueprint', self, arcadia.BluePrint) }
         self.unitids = {}
         self.unitnames = {}
@@ -207,29 +260,29 @@ class Structure:
     def get_unit(self, unitname):
         return self.unitnames[unitname]
 
-    def get_value(self, typename):
+    def get_value_type(self, typename):
         return self.valuetypes[typename]
 
     def load(self, jstr):
+        for jmessage in jstr['interfaces']:
+            message = MessageType.load(jmessage, self)
+            self.messages[message.message] = message
+            self.kinds[message.name] = message
         for jvalue in jstr['values']:
-            value = Value.load(jvalue, self)
+            value = ValueType.load(jvalue, self)
             self.valueids[value.id] = value
             self.valuetypes[value.kind.name] = value
         for junit in jstr['units']:
             unit = Unit.load(junit, self)
             self.unitids[unit.id] = unit
             self.unitnames[unit.name] = unit
-        for jmessage in jstr['interfaces']:
-            message = MessageType.load(jmessage, self)
-            self.messages[message.name] = message
-            self.kinds['Message.' + message.name] = message
 
     def make_unit(self, junitdef, control):
         unit = self.unitnames[ junitdef['type'] ].make(junitdef)
         control.units.append(unit)
         for port in self.unitnames[ junitdef['type'] ].ports:
             if not control.has_value(port.name):
-                control.values.values.append(port.value.make(port.name))
+                control.values.values.append(port.make())
             unit.ports.append(control.values.get_port(port.name))
 
     def read_unit(self, reader):
@@ -237,7 +290,7 @@ class Structure:
 
     def read_value(self, reader):
         name = reader.utf8()
-        return self.valueids[reader.u8()].read(reader, name)
+        return Slot.read(self, reader, name)
 
 def load(filename):
     with open(filename) as strfile:
