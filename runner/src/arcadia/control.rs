@@ -115,7 +115,6 @@ impl Unit for CreditSensor
 
  fn tick(&mut self, values: &mut Values, body: &mut Body)
  {
-//  values.set(self.credits, ValueData::from( self.variator.variate(body.get_credits() as f32) ));
   *values.get_mut(self.credits) = self.variator.variate(body.get_credits() as f32);
  }
 
@@ -174,10 +173,8 @@ impl Unit for BirthSignal
  fn tick(&mut self, values: &mut Values, _body: &mut Body)
  {
   let mut rng = rand::thread_rng();
-//  let ValueData::FValue{ value: credits} = values.get(self.credits) else { panic!("Wrong data type for credits") };
   let credits = values.get(self.credits);
   let value = (credits / self.scale) + self.threshold;
-//  values.set(self.birth, ValueData::from( self.selector.sample(&mut rng) < value ));
   *values.get_mut(self.birth) = self.selector.sample(&mut rng) < value;
  }
 
@@ -222,7 +219,6 @@ impl Unit for BirthCredit
  }
  fn tick(&mut self, values: &mut Values, body: &mut Body)
  {
-//  let ValueData::BValue{ value: birth} = values.get(self.birth) else { panic!("Wrong data type for birth") };
   let birth = values.get_mut(self.birth);
   if *birth
      {
@@ -231,8 +227,6 @@ impl Unit for BirthCredit
      giveaway = body.take_credits(giveaway);
      if giveaway > 0
         {
-//        let &mut ValueData::Seeds { value: ref mut birthcredits} = values.get_mut(self.birthcredits) else { panic!("Wrong data type for birthcredits") };
-//        birthcredits.push_back( Seed::new(giveaway) );
           values.push(self.birthcredits, Seed::new(giveaway) );
         }
      }
