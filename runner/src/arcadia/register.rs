@@ -266,19 +266,18 @@ impl<V> QueueAccess<V> for Slot where Data:PlainAccess<V>, Data: From<V>, V: Try
  }
 }
 
-pub struct Value
+pub struct Register
 {
  name: String,
  slot: Slot,
 }
 
-impl std::fmt::Debug for Value
+impl std::fmt::Debug for Register
 {
  fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result { write!(f, "{}", &self.name)  }
 }
 
-
-impl Stored for Value
+impl Stored for Register
 {
  fn save(&self, writer: &mut Writer) -> Result<()>
  {
@@ -287,23 +286,23 @@ impl Stored for Value
  }
 }
 
-impl Factory for Value
+impl Factory for Register
 {
  fn load(reader: &mut Reader) -> Result<Self>
  {
   let name = reader.utf8()?;
   let slot = Slot::load(reader)?;
-  Ok( Value { name, slot } )
+  Ok( Register { name, slot } )
  }
 }
 
 #[derive(Default, Debug)]
-pub struct Values
+pub struct File
 {
- pub values: Vec<Value>,
+ pub registers: Vec<Register>,
 }
 
-impl Values
+impl File
 {
  fn version(&self) -> u8 { 1 }
 
@@ -311,13 +310,13 @@ impl Values
  {
   if reader.u8()? > self.version()
          { return Err(Error::new(ErrorKind::InvalidData, "Unknown control version")); }
-  reader.vec(&mut self.values)
+  reader.vec(&mut self.registers)
  }
 
  pub fn save(&self, writer: &mut Writer) -> Result<()>
  {
   writer.u8(self.version())?;
-  writer.vec(&self.values)
+  writer.vec(&self.registers)
  }
 
  pub fn subnode(node: &String, name: &String) -> String
@@ -330,36 +329,36 @@ impl Values
  pub fn make<S, V>(&mut self, node: &str, name: &str) -> Port where Slot: MakeSlot<S, V>
  {
   let fullname = format!("{node}{name}");
-  for i in 0..self.values.len()
+  for i in 0..self.registers.len()
     {
-    if self.values[i].name == fullname
+    if self.registers[i].name == fullname
        { return Port(i); }
     }
-  self.values.push( Value { name: fullname, slot: <Slot as MakeSlot<S, V>>::make() } );
-  Port(self.values.len()-1)
+  self.registers.push( Register { name: fullname, slot: <Slot as MakeSlot<S, V>>::make() } );
+  Port(self.registers.len()-1)
  }
 
 }
 
-impl Values 
+impl File
 {
  pub fn get<V>(&self, index:Port) -> &V where Slot:PlainAccess<V>
  {
-  self.values[index.0].slot.get()
+  self.registers[index.0].slot.get()
  }
 
  pub fn get_mut<V>(&mut self, index:Port) -> &mut V where Slot:PlainAccess<V>
  {
-  self.values[index.0].slot.get_mut()
+  self.registers[index.0].slot.get_mut()
  }
 
  pub fn push<V>(&mut self, index:Port, value:V) where Slot:QueueAccess<V>
  {
-  self.values[index.0].slot.push(value);
+  self.registers[index.0].slot.push(value);
  }
 
  pub fn pop<V>(&mut self, index:Port) -> Option<V> where Slot:QueueAccess<V>
  {
-  self.values[index.0].slot.pop()
+  self.registers[index.0].slot.pop()
  }
 }

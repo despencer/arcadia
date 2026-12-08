@@ -5,12 +5,6 @@ use crate::arcadia::storage;
 use crate::arcadia::interface::Universe;
 use crate::arcadia::interface;
 
-/*pub enum Message
-{
- Death { id: Id<Actor> },
- Birth { id: Id<Actor>, parent: Id<Actor>, home: u64  }
-}*/
-
 pub struct Writer
 {
  target: BufWriter<File>,
@@ -60,35 +54,3 @@ impl Writer
   false
  }
 }
-
-/* const DEATH :u16 = 1;
- const BIRTH :u16 = 2;
-
- pub fn write(&mut self, tick :u64, message: Message) -> Result<()>
- {
-  let channel : u16 = 0;
-  let mut writer = storage::Writer::new(&mut self.target);
-  writer.u16(channel)?;
-  writer.u64(tick)?;
-  match message
-     {
-     Message::Death { id } =>
-        {
-        writer.u16(Self::DEATH)?;
-        writer.u8(1)?;
-        writer.u16(8)?;
-        id.save(&mut writer)?;
-        },
-     Message::Birth { id, parent, home } => 
-        {
-        writer.u16(Self::BIRTH)?;
-        writer.u8(1)?;
-        writer.u16(24)?;
-        id.save(&mut writer)?;
-        parent.save(&mut writer)?;
-        writer.u64(home)?;
-        }
-     }
-  Ok( () )
- }
-}*/

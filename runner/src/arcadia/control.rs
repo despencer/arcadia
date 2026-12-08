@@ -2,7 +2,7 @@ use std::io::{Result, Error, ErrorKind};
 use std::collections::{HashMap};
 use rand_distr::{Normal, Distribution};
 use crate::arcadia::actors::Body;
-use crate::arcadia::values::{Seed, Values, Plain, Queue, Port};
+use crate::arcadia::register::{Seed, File, Plain, Queue, Port};
 use crate::arcadia::storage::{Reader,Writer,Factory,Stored};
 use crate::arcadia::blueprints::BluePrint;
 
@@ -83,8 +83,8 @@ pub trait Unit
  fn version(&self) -> u8;
  fn load(&mut self, version: u8, reader: &mut Reader) -> Result<()>;
  fn save(&self, target: &mut Writer) -> Result<()>;
- fn tick(&mut self, values: &mut Values, body: &mut Body);
- fn make(&mut self, bp: &BluePrint, root: &BluePrint, values: &mut Values, node: &String) -> Result<()>;
+ fn tick(&mut self, registers: &mut File, body: &mut Body);
+ fn make(&mut self, bp: &BluePrint, root: &BluePrint, registers: &mut File, node: &String) -> Result<()>;
 }
 
 #[derive(Default)]
@@ -113,15 +113,15 @@ impl Unit for CreditSensor
   Ok(())
  }
 
- fn tick(&mut self, values: &mut Values, body: &mut Body)
+ fn tick(&mut self, registers: &mut File, body: &mut Body)
  {
-  *values.get_mut(self.credits) = self.variator.variate(body.get_credits() as f32);
+  *registers.get_mut(self.credits) = self.variator.variate(body.get_credits() as f32);
  }
 
- fn make(&mut self, bp: &BluePrint, _root: &BluePrint, values: &mut Values, node: &String) -> Result<()>
+ fn make(&mut self, bp: &BluePrint, _root: &BluePrint, registers: &mut File, node: &String) -> Result<()>
  {
   self.variator.set( bp.get_u32(0)? );
-  self.credits = values.make::<Plain, f32>(node, "credits");
+  self.credits = registers.make::<Plain, f32>(node, "credits");
   Ok(())
  }
 }
@@ -170,22 +170,22 @@ impl Unit for BirthSignal
   Ok(())
  }
 
- fn tick(&mut self, values: &mut Values, _body: &mut Body)
+ fn tick(&mut self, registers: &mut File, _body: &mut Body)
  {
   let mut rng = rand::thread_rng();
-  let credits = values.get(self.credits);
+  let credits = registers.get(self.credits);
   let value = (credits / self.scale) + self.threshold;
-  *values.get_mut(self.birth) = self.selector.sample(&mut rng) < value;
+  *registers.get_mut(self.birth) = self.selector.sample(&mut rng) < value;
  }
 
- fn make(&mut self, bp: &BluePrint, _root: &BluePrint, values: &mut Values, node: &String) -> Result<()>
+ fn make(&mut self, bp: &BluePrint, _root: &BluePrint, registers: &mut File, node: &String) -> Result<()>
  {
   self.scale = bp.get_f32(0)?;
   self.threshold = bp.get_f32(1)?;
   self.variation = bp.get_u32(2)?;
   self.selector = Normal::new(0.0, (self.variation as f32)/1000.0).unwrap();
-  self.credits = values.make::<Plain, f32>(node, "credits");
-  self.birth = values.make::<Plain, bool>(node, "birth");
+  self.credits = registers.make::<Plain, f32>(node, "credits");
+  self.birth = registers.make::<Plain, bool>(node, "birth");
   Ok( () )
  }
 }
@@ -217,26 +217,24 @@ impl Unit for BirthCredit
   target.port(self.birthcredits)?;
   Ok(())
  }
- fn tick(&mut self, values: &mut Values, body: &mut Body)
+ fn tick(&mut self, registers: &mut File, body: &mut Body)
  {
-  let birth = values.get_mut(self.birth);
+  let birth = registers.get_mut(self.birth);
   if *birth
      {
      *birth = false;
      let mut giveaway = self.giveaway.sample();
      giveaway = body.take_credits(giveaway);
      if giveaway > 0
-        {
-          values.push(self.birthcredits, Seed::new(giveaway) );
-        }
+        {  registers.push(self.birthcredits, Seed::new(giveaway) ); }
      }
  }
 
- fn make(&mut self, bp: &BluePrint, _root: &BluePrint, values: &mut Values, node: &String) -> Result<()>
+ fn make(&mut self, bp: &BluePrint, _root: &BluePrint, registers: &mut File, node: &String) -> Result<()>
  {
   self.giveaway.set( bp.get_u32(0)? );
-  self.birth = values.make::<Plain, bool>(node, "birth");
-  self.birthcredits = values.make::<Queue, Seed>(node, "birthcredits");
+  self.birth = registers.make::<Plain, bool>(node, "birth");
+  self.birthcredits = registers.make::<Queue, Seed>(node, "birthcredits");
   Ok( () )
  }
 }
@@ -273,37 +271,22 @@ impl Unit for ChildMaker
   Ok(())
  }
 
- fn tick(&mut self, values: &mut Values, _body: &mut Body)
+ fn tick(&mut self, registers: &mut File, _body: &mut Body)
  {
-  while let Some(mut seed) = values.pop::<Seed>(self.birthcredits)
+  while let Some(mut seed) = registers.pop::<Seed>(self.birthcredits)
     {
     let bp = self.blueprints.variate(&self.variator);
     seed.seed = bp.make();
-    values.push(self.seeds, seed);
+    registers.push(self.seeds, seed);
     }
-/*  let &mut ValueData::Seeds { value: ref mut birthcredits} = values.get_mut(self.birthcredits) else { panic!("Wrong data type for birthcredits") };
-  let mut buf : VecDeque<Seed> = VecDeque::new();
-
-  while birthcredits.len() > 0
-     { buf.push_back( birthcredits.pop_front().unwrap() ); }
-
-  let &mut ValueData::Seeds { value: ref mut seeds} = values.get_mut(self.seeds) else { panic!("Wrong data type for seeds") };
-
-  while buf.len() > 0
-     {
-     let mut seed = buf.pop_front().unwrap();
-     let bp = self.blueprints.variate(&self.variator);
-     seed.seed = bp.make();
-     seeds.push_back(seed);
-     }*/
  }
 
- fn make(&mut self, bp: &BluePrint, root: &BluePrint, values: &mut Values, node: &String) -> Result<()>
+ fn make(&mut self, bp: &BluePrint, root: &BluePrint, registers: &mut File, node: &String) -> Result<()>
  {
   self.variator.set( bp.get_u32(0)? );
   self.blueprints = bp.get_reference(1, root)?.clone();
-  self.birthcredits = values.make::<Queue, Seed>(node, "birthcredits");
-  self.seeds = values.make::<Queue, Seed>(node, "seeds");
+  self.birthcredits = registers.make::<Queue, Seed>(node, "birthcredits");
+  self.seeds = registers.make::<Queue, Seed>(node, "seeds");
   Ok( () )
  }
 
@@ -330,22 +313,15 @@ impl Unit for Spawner
   target.port(self.seeds)?;
   Ok(())
  }
- fn tick(&mut self, values: &mut Values, body: &mut Body)
+ fn tick(&mut self, registers: &mut File, body: &mut Body)
  {
-  while let Some(seed) = values.pop::<Seed>(self.seeds)
+  while let Some(seed) = registers.pop::<Seed>(self.seeds)
     { body.birth(seed); }
-/*  let &mut ValueData::Seeds { value: ref mut seeds} = values.get_mut(self.seeds) else { panic!("Wrong data type for seeds") };
-
-  while seeds.len() > 0
-     {
-     let seed = seeds.pop_front().unwrap();
-     body.birth(seed);
-     }*/
  }
 
- fn make(&mut self, _bp: &BluePrint, _root: &BluePrint, values: &mut Values, node: &String) -> Result<()>
+ fn make(&mut self, _bp: &BluePrint, _root: &BluePrint, registers: &mut File, node: &String) -> Result<()>
  {
-  self.seeds = values.make::<Queue, Seed>(node, "seeds");
+  self.seeds = registers.make::<Queue, Seed>(node, "seeds");
   Ok(())
  }
 }
@@ -390,7 +366,7 @@ pub struct Compartment
 {
  components: Vec<Box<Compartment>>,
  units: Vec<Box<dyn Unit>>,
- values: Values,
+ registers: File,
 }
 
 impl std::fmt::Debug for Compartment
@@ -405,7 +381,7 @@ impl Compartment
  pub fn tick(&mut self, body: &mut Body)
  {
   for u in &mut self.units
-     { u.tick(&mut self.values, body); }
+     { u.tick(&mut self.registers, body); }
   for c in &mut self.components
      { c.tick(body); }
  }
@@ -428,7 +404,7 @@ impl Compartment
      unit.load(version, reader)?;
      compartment.units.push(unit);
      }
-   compartment.values.load(reader)?;
+   compartment.registers.load(reader)?;
    Ok( Box::new(compartment) )
  }
 
@@ -447,7 +423,7 @@ impl Compartment
       writer.u8(unit.version())?;
       unit.save(writer)?;
       }
-   self.values.save(writer)?;
+   self.registers.save(writer)?;
    Ok(())
  }
 
@@ -472,12 +448,12 @@ impl Compartment
     BluePrint::Instruction {unit, instructions: _} =>
           {
           let mut aunit = factory.get(*unit);
-          aunit.make(bp, root, &mut self.values, basenode)?;
+          aunit.make(bp, root, &mut self.registers, basenode)?;
           self.units.push(aunit);
           },
     BluePrint::Compound { node, instructions} =>
           {
-          let cnode = Values::subnode(basenode, &node);
+          let cnode = File::subnode(basenode, &node);
           for ubp in instructions
               { self.make_instructions(&ubp, root, factory, &cnode)?; }
           },

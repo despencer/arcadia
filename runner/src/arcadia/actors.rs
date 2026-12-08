@@ -4,7 +4,7 @@ use crate::arcadia::commune::Commune;
 use crate::arcadia::interface::{OldInterface, Hub};
 use crate::arcadia::interface;
 use crate::arcadia::control::{Compartment, UnitFactory};
-use crate::arcadia::values::Seed;
+use crate::arcadia::register::Seed;
 use crate::arcadia::storage::{Reader, Writer, Factory, Stored};
 use crate::arcadia::places::World;
 
@@ -136,7 +136,11 @@ impl Body
     {
      match event
        {
-         ActorInside::Make {seed} => hub.send(self.commune, interface::Universe::Actor { actor: interface::Actor::Make { parent: self.id, home: self.home, seed:seed } } ),
+         ActorInside::Make {seed} => 
+              {
+              log::info!("Actor::Make {:?} {:?}", self.id, &seed);
+              hub.send(self.commune, interface::Universe::Actor { actor: interface::Actor::Make { parent: self.id, home: self.home, seed:seed } } );
+              }, 
          _ => {}
        }
     }
@@ -176,10 +180,11 @@ impl Actor
   self.control.tick(&mut self.body);
  }
 
- pub fn new(id: Id<Actor>, home: Id<World>,  seed: &mut Seed) -> Actor
+ pub fn new(id: Id<Actor>, commune: Id<Commune>, home: Id<World>,  seed: &mut Seed) -> Actor
  {
   let mut actor = Actor::default();
   actor.body.id = id;
+  actor.body.commune = commune;
   actor.body.home = home;
   actor.body.credits = seed.credits;
   std::mem::swap(&mut actor.control, &mut seed.seed);

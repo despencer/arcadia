@@ -1,7 +1,7 @@
 use std::io::{Result, Error, ErrorKind};
 use std::collections::{VecDeque, BTreeMap};
 use crate::arcadia::common::Id;
-use crate::arcadia::values::Seed;
+use crate::arcadia::register::Seed;
 use crate::arcadia::storage::{Reader, Writer, Stored, Factory};
 use crate::arcadia::actors;
 use crate::arcadia::places::{Realm, World};
@@ -158,10 +158,12 @@ impl Hub
 
  pub fn send<T>(&mut self, receiver: Id<T>, message: Universe)
  {
+  log::debug!("Hub::Send #{:?}", receiver);
   self.telemetry.write(self.timetick, &message).unwrap();
   if let Some(mailbox) = self.receivers.get_mut( &receiver.get_value() )
      {
      mailbox.messages.push_back(message);
+     log::debug!("Hub::Send #{:?} pushed", receiver);
      }
  }
 

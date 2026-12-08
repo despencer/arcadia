@@ -1,7 +1,7 @@
 use std::collections::{VecDeque, BTreeMap};
 use std::io::{Result, Read, Write, Error, ErrorKind};
 use byteorder::{ReadBytesExt, WriteBytesExt, LittleEndian};
-use crate::arcadia::values::Port;
+use crate::arcadia::register::Port;
 
 pub trait Stored
 {

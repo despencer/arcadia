@@ -24,7 +24,7 @@ def report(uni):
     for w in uni.realm.worlds:
         print(f'World #{w.id}, production {w.production}')
     for a in uni.commune.actors:
-        rep = f'Actor #{a.id}, credits {a.credits}/{a.reserve} at #{a.home}\n  {values(a)}\n  {params(a)}\n  inside:{messages(a.inside)}'
+        rep = f'Actor #{a.id}, credits {a.credits}/{a.reserve} at #{a.home} in #{a.commune}\n  {values(a)}\n  {params(a)}\n  inside:{messages(a.inside)}'
         print(rep)
 
 def main():
