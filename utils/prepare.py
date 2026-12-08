@@ -13,8 +13,7 @@ def make(args):
     actor.credits = 1000
     with open(args.template) as tfile:
         ytmpl = yaml.load(tfile, Loader=yaml.Loader)
-        for junit in ytmpl['control']['units']:
-            uni.units.make_unit(junit, actor.control)
+        uni.units.make(ytmpl['control'], actor.control)
     actor.control.values.credits = 1000.0
     actor.control.values.birth = False
     return uni

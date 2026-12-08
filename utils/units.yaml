@@ -1,7 +1,6 @@
 units:
    - name: Compound
      id: 1
-     data: []
    - name: CreditSensor
      id: 2
      data:

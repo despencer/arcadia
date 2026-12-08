@@ -157,6 +157,11 @@ class Value:
     def __repr__(self):
         return str(f'{self.name}={self.value}')
 
+def make_subnode(node, name):
+    if name[0] == '/':
+        return name
+    return node + "/" + name
+
 class Values:
     def __init__(self):
         self.values = []

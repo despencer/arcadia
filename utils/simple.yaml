@@ -1,26 +1,29 @@
 control:
    units:
-     - type: CreditSensor
-       data:
-          - name: precision
-            value: 10
-     - type: BirthSignal
-       data:
-          - name: scale
-            value: 800.0
-          - name: threshold
-            value: -1.0
-          - name: variation
-            value: 300
-     - type: BirthCredit
-       data:
-          - name: giveaway
-            value: 400
-     - type: ChildMaker
-       data:
-          - name: variance
-            value: 400
-          - name: blueprints
-            value: [ [ "generation", [ $CreditSensor, 10 ], [$BirthSignal, 800.0, -1.0, 300], [$BirthCredit, 400], [$ChildMaker, 400, "#"], [$Spawner] ] ]
-     - type: Spawner
-       data: []
+     - type: Compound
+       node: generation
+       units:
+          - type: CreditSensor
+            data:
+               - name: precision
+                 value: 10
+          - type: BirthSignal
+            data:
+               - name: scale
+                 value: 800.0
+               - name: threshold
+                 value: -1.0
+               - name: variation
+                 value: 300
+          - type: BirthCredit
+            data:
+               - name: giveaway
+                 value: 400
+          - type: ChildMaker
+            data:
+               - name: variance
+                 value: 400
+               - name: blueprints
+                 value: [ [ "generation", [ $CreditSensor, 10 ], [$BirthSignal, 800.0, -1.0, 300], [$BirthCredit, 400], [$ChildMaker, 400, "#"], [$Spawner] ] ]
+          - type: Spawner
+            data: []

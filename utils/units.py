@@ -57,6 +57,27 @@ class Member:
         m.name = jm['name']
         return m
 
+class UnitBuilder:
+    def __init__(self, structure, control):
+        self.structure = structure
+        self.control = control
+
+class Compound:
+    def __init__(self):
+        pass
+
+    def make(self, junitdef, builder, node):
+        subnode = arcadia.make_subnode(node, junitdef['node'])
+        for ju in junitdef['units']:
+            builder.structure.make_unit(ju, builder, subnode)
+
+    @classmethod
+    def load(cls, junit, structure):
+        unit = cls()
+        unit.id = junit['id']
+        unit.name = junit['name']
+        return unit
+
 class Port:
     def __init__(self):
         self.name = ''
@@ -65,12 +86,13 @@ class Port:
     @classmethod
     def load(cls, jp, structure):
         p = cls()
-        p.name = "/generation/" + jp['name']
+#        p.name = "/generation/" + jp['name']
+        p.name = jp['name']
         p.slot = Slot.load(jp, structure)
         return p
 
-    def make(self):
-        return self.slot.make(self.name)
+    def make(self, node):
+        return self.slot.make(node, self.name)
 
 class Unit:
     def __init__(self):
@@ -82,6 +104,8 @@ class Unit:
 
     @classmethod
     def load(cls, junit, structure):
+        if junit['name'] == 'Compound':
+            return Compound.load(junit, structure)
         unit = cls()
         unit.id = junit['id']
         unit.name = junit['name']
@@ -92,13 +116,18 @@ class Unit:
                 unit.ports.append( Port.load(jp, structure) )
         return unit
 
-    def make(self, junitdef):
+    def make(self, junitdef, builder, node):
         unit = arcadia.Unit(self)
         for m in self.members:
             for jm in junitdef['data']:
                 if jm['name'] == m.name:
                     setattr(unit, m.name, m.kind.make(jm['value']))
-        return unit
+        for port in self.ports:
+            fqn = arcadia.make_subnode(node, port.name)
+            if not builder.control.has_value(fqn):
+                builder.control.values.values.append(port.make(node))
+            unit.ports.append(builder.control.values.get_port(fqn))
+        builder.control.units.append(unit)
 
     def read(self, reader):
         if self.version != reader.u8():
@@ -185,14 +214,14 @@ class Slot:
             s.access = jp['slot']
         return s
 
-    def make(self, name):
+    def make(self, node, name):
         if self.access == 'value':
             default = self.kind.default()
         elif self.access == 'queue':
             default = []
         else:
             raise Exception(f"Unknown slot type {self.access}")
-        return arcadia.Value(self, name, default)
+        return arcadia.Value(self, arcadia.make_subnode(node, name), default)
 
     @classmethod
     def read(cls, structure, reader, name):
@@ -277,13 +306,13 @@ class Structure:
             self.unitids[unit.id] = unit
             self.unitnames[unit.name] = unit
 
-    def make_unit(self, junitdef, control):
-        unit = self.unitnames[ junitdef['type'] ].make(junitdef)
-        control.units.append(unit)
-        for port in self.unitnames[ junitdef['type'] ].ports:
-            if not control.has_value(port.name):
-                control.values.values.append(port.make())
-            unit.ports.append(control.values.get_port(port.name))
+    def make(self, jcontrol, control):
+        builder = UnitBuilder(self, control)
+        for junit in jcontrol['units']:
+            self.make_unit(junit, builder, "")
+
+    def make_unit(self, junitdef, builder, node):
+        self.unitnames[ junitdef['type'] ].make(junitdef, builder, node)
 
     def read_unit(self, reader):
         return self.unitids[reader.u16()].read(reader)

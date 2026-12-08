@@ -9,7 +9,7 @@ def unit_params(unit):
     return f'${unit.meta.id}:['+ ', '.join(map(lambda x: str(getattr(unit, x.name))  , unit.meta.members))  +']'
 
 def params(actor):
-    return "params: "+ ', '.join(map(unit_params, actor.control.units))
+    return "units: "+ ', '.join(map(unit_params, actor.control.units))
 
 def messages(alist):
     return "[" + ', '.join(map(str, alist)) + "]"
