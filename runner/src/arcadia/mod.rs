@@ -9,3 +9,4 @@ pub mod storage;
 pub mod register;
 pub mod blueprints;
 pub mod commune;
+pub mod values;

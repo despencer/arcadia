@@ -2,9 +2,10 @@ use std::io::{Result, Error, ErrorKind};
 use std::collections::{HashMap};
 use rand_distr::{Normal, Distribution};
 use crate::arcadia::actors::Body;
-use crate::arcadia::register::{Seed, File, Plain, Queue, Port};
+use crate::arcadia::register::{File, Plain, Queue, Port};
 use crate::arcadia::storage::{Reader,Writer,Factory,Stored};
 use crate::arcadia::blueprints::BluePrint;
+use crate::arcadia::values::Seed;
 
 pub struct Sampler
 {

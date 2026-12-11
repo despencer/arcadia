@@ -4,7 +4,7 @@ use crate::arcadia::commune::Commune;
 use crate::arcadia::interface::{OldInterface, Hub};
 use crate::arcadia::interface;
 use crate::arcadia::control::{Compartment, UnitFactory};
-use crate::arcadia::register::Seed;
+use crate::arcadia::values::Seed;
 use crate::arcadia::storage::{Reader, Writer, Factory, Stored};
 use crate::arcadia::places::World;
 
