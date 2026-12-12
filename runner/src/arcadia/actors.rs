@@ -4,7 +4,7 @@ use crate::arcadia::commune::Commune;
 use crate::arcadia::interface::{OldInterface, Hub};
 use crate::arcadia::interface;
 use crate::arcadia::control::{Compartment, UnitFactory};
-use crate::arcadia::values::Seed;
+use crate::arcadia::values::{Asset, Seed};
 use crate::arcadia::storage::{Reader, Writer, Factory, Stored};
 use crate::arcadia::places::World;
 
@@ -62,8 +62,7 @@ pub struct Body
  pub id: Id<Actor>,
  commune: Id<Commune>,
  home: Id<World>,
- credits: u32,
- reserve: u32,
+ credits: Asset,
  inside: OldInterface<ActorInside>,
 }
 
@@ -74,8 +73,7 @@ impl Body
    self.id = Id::load(reader)?;
    self.commune = Id::load(reader)?;
    self.home = Id::load(reader)?;
-   self.credits = reader.u32()?;
-   self.reserve = reader.u32()?;
+   self.credits = Asset::load(reader)?;
    self.inside.load(reader)?;
    Ok(())
  }
@@ -85,49 +83,37 @@ impl Body
    self.id.save(writer)?;
    self.commune.save(writer)?;
    self.home.save(writer)?;
-   writer.u32(self.credits)?;
-   writer.u32(self.reserve)?;
+   self.credits.save(writer)?;
    self.inside.save(writer)?;
    Ok(())
  }
 
  pub fn get_credits(&self) -> u32
  {
-   self.credits.saturating_sub(self.reserve)
+   self.credits.value()
  }
 
- pub fn take_credits(&mut self, amount: u32) -> u32
+ pub fn take_credits(&mut self, amount: u32) -> Asset
  {
-  let ret = self.get_credits().saturating_sub(amount);
-  self.reserve += ret;
-  ret
+  self.credits.take(amount)
  }
 
  pub fn birth(&mut self, seed: Seed)
  {
-  log::debug!("Body birth request {} have {}", seed.credits, self.credits);
-  if seed.credits < self.credits
-   {
-   self.credits -= seed.credits;
-   self.reserve -= seed.credits;
-   self.inside.put( ActorInside::Make { seed: seed } );
-   }
+  log::debug!("Body birth request {:?} have {:?}", seed.credits, self.credits);
+  self.inside.put( ActorInside::Make { seed: seed } );
  }
 
  pub fn billing(&mut self, amount: u32, hub: &mut Hub)
  {
-  if self.credits >= amount
-    {  self.credits -= amount; }
-  else
-    {
-    self.credits = 0;
-    hub.send(self.commune, interface::Universe::Actor { actor: interface::Actor::Drop { id: self.id } } );
-    }
+  let value = self.credits.take(amount);
+  if !value.has(amount)
+    {  hub.send(self.commune, interface::Universe::Actor { actor: interface::Actor::Drop { id: self.id } } );  }
  }
 
  pub fn feed(&mut self, amount: u32)
  {
-  self.credits = self.credits.saturating_add(amount);
+  self.credits.deposit(amount);
  }
 
  pub fn tick(&mut self, hub: &mut Hub)
@@ -186,7 +172,7 @@ impl Actor
   actor.body.id = id;
   actor.body.commune = commune;
   actor.body.home = home;
-  actor.body.credits = seed.credits;
+  actor.body.credits = seed.credits.take_all();
   std::mem::swap(&mut actor.control, &mut seed.seed);
   actor
  }
@@ -202,7 +188,7 @@ impl Factory for Actor
    actor.body.load(reader)?;
    let factory = UnitFactory::default();
    actor.control = Compartment::load(reader, &factory)?;
-   log::debug!("Actor {:?} loaded, {} credits", actor.body.id, actor.body.credits);
+   log::debug!("Actor {:?} loaded, {:?} credits", actor.body.id, actor.body.credits);
    Ok(actor)
  }
 }

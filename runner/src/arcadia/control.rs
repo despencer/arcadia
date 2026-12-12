@@ -224,9 +224,8 @@ impl Unit for BirthCredit
   if *birth
      {
      *birth = false;
-     let mut giveaway = self.giveaway.sample();
-     giveaway = body.take_credits(giveaway);
-     if giveaway > 0
+     let giveaway = body.take_credits( self.giveaway.sample() );
+     if giveaway.has(1)
         {  registers.push(self.birthcredits, Seed::new(giveaway) ); }
      }
  }
