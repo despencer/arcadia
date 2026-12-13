@@ -59,9 +59,9 @@ units:
        - name: seeds
          type: Seed
          slot: queue
-#       - name: "/interface/output"
-#         type: "Message.Universe"
-#         kind: queue
+       - name: "/gateway/output"
+         type: "Message.Universe"
+         slot: queue
 values:
    - type: f32
      id: 1

@@ -6,6 +6,7 @@ use crate::arcadia::register::{File, Plain, Queue, Port};
 use crate::arcadia::storage::{Reader,Writer,Factory,Stored};
 use crate::arcadia::blueprints::BluePrint;
 use crate::arcadia::values::Seed;
+use crate::arcadia::interface::Universe;
 
 pub struct Sampler
 {
@@ -295,7 +296,8 @@ impl Unit for ChildMaker
 #[derive(Default)]
 pub struct Spawner
 {
- seeds: Port
+ seeds: Port,
+ output: Port,
 }
 
 impl Unit for Spawner
@@ -306,11 +308,13 @@ impl Unit for Spawner
  fn load(&mut self, _version: u8, reader: &mut Reader) -> Result<()>
  {
   self.seeds = reader.port()?;
+  self.output = reader.port()?;
   Ok(()) 
  }
  fn save(&self, target: &mut Writer) -> Result<()>
  {
   target.port(self.seeds)?;
+  target.port(self.output)?;
   Ok(())
  }
  fn tick(&mut self, registers: &mut File, body: &mut Body)
@@ -322,6 +326,7 @@ impl Unit for Spawner
  fn make(&mut self, _bp: &BluePrint, _root: &BluePrint, registers: &mut File, node: &String) -> Result<()>
  {
   self.seeds = registers.make::<Queue, Seed>(node, "seeds");
+  self.output = registers.make::<Queue, Universe>(node, "/gateway/output");
   Ok(())
  }
 }

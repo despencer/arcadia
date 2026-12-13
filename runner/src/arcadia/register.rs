@@ -2,6 +2,7 @@ use std::io::{Result, Error, ErrorKind};
 use std::collections::{VecDeque};
 use crate::arcadia::storage::{Reader, Writer, Stored, Factory};
 use crate::arcadia::values::Seed;
+use crate::arcadia::interface::Universe;
 
 pub struct Plain;
 pub struct Queue;
@@ -26,6 +27,7 @@ pub enum Data
  FValue { value: f32 },
  BValue { value: bool },
  Seed { value: Seed },
+ Message { value: Universe },
 }
 
 impl Data
@@ -33,6 +35,7 @@ impl Data
  const FLOAT: u8 = 1;
  const BOOL: u8 = 2;
  const SEED: u8 = 3;
+ const MESSAGE: u8 = 4;
 }
 
 impl Stored for Data
@@ -44,6 +47,7 @@ impl Stored for Data
     Self::FValue {value} => { writer.u8(Self::FLOAT)?; writer.f32(*value) },
     Self::BValue {value} => { writer.u8(Self::BOOL)?; writer.bool(*value) },
     Self::Seed {value} => { writer.u8(Self::SEED)?; value.save(writer) },
+    Self::Message {value} => { writer.u8(Self::MESSAGE)?; value.save(writer) },
     }
  }
 }
@@ -57,6 +61,7 @@ impl Factory for Data
     Self::FLOAT => Self::FValue { value: reader.f32()? },
     Self::BOOL => Self::BValue { value: reader.bool()? },
     Self::SEED => Self::Seed { value: Seed::load(reader)? },
+    Self::MESSAGE => Self::Message { value: Universe::load(reader)? },
     _ => return Err(Error::new(ErrorKind::InvalidData, "Unknown value"))
     };
   Ok( value )
@@ -66,6 +71,7 @@ impl Factory for Data
 impl From<f32> for Data { fn from(value: f32) -> Self { Self::FValue { value: value } } }
 impl From<bool> for Data { fn from(value: bool) -> Self { Self::BValue { value: value } } }
 impl From<Seed> for Data { fn from(value: Seed) -> Self { Self::Seed { value: value } } }
+impl From<Universe> for Data { fn from(value: Universe) -> Self { Self::Message { value: value } } }
 
 impl TryFrom<Data> for f32
 {
@@ -93,6 +99,16 @@ impl TryFrom<Data> for Seed
  fn try_from(data: Data) -> std::result::Result<Seed, Self::Error>
  {
    let Data::Seed { value } = data else { return Err("Wrong data type"); };
+    Ok(value)
+  }
+}
+
+impl TryFrom<Data> for Universe
+{
+ type Error = &'static str; 
+ fn try_from(data: Data) -> std::result::Result<Universe, Self::Error>
+ {
+   let Data::Message { value } = data else { return Err("Wrong data type"); };
     Ok(value)
   }
 }
@@ -135,6 +151,20 @@ impl PlainAccess<Seed> for Data
  fn get_mut(&mut self) -> &mut Seed
   {
    let &mut Self::Seed {ref mut value} = self else { panic!("Wrong data type") };
+   value
+  }
+}
+
+impl PlainAccess<Universe> for Data
+{
+ fn get(&self) -> &Universe
+  {
+   let Self::Message {value} = self else { panic!("Wrong data type") };
+   value
+  }
+ fn get_mut(&mut self) -> &mut Universe
+  {
+   let &mut Self::Message {ref mut value} = self else { panic!("Wrong data type") };
    value
   }
 }
@@ -292,7 +322,7 @@ impl File
 
  pub fn make<S, V>(&mut self, node: &str, name: &str) -> Port where Slot: MakeSlot<S, V>
  {
-  let fullname = format!("{node}{name}");
+  let fullname = if name.starts_with("/") { name.into() } else { format!("{node}{name}") };
   for i in 0..self.registers.len()
     {
     if self.registers[i].name == fullname
