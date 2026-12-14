@@ -36,6 +36,9 @@ class Reader:
     def bool(self):
         return (self.u8() != 0)
 
+    def port(self):
+        return self.u8()
+
     def utf8(self):
         return self.fs.read(self.u16()).decode('utf-8')
 
@@ -80,6 +83,9 @@ class Writer:
             self.u8(1)
         else:
             self.u8(0)
+
+    def port(self, value):
+        self.u8(value)
 
     def utf8(self, value):
         data = value.encode('utf-8')

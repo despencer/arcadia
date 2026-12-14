@@ -136,7 +136,7 @@ class Unit:
         for m in self.members:
             setattr(unit, m.name, m.kind.read(reader) )
         for p in self.ports:
-            unit.ports.append( reader.u8() )
+            unit.ports.append( reader.port() )
         return unit
 
     def write(self, unit, writer):
@@ -145,7 +145,7 @@ class Unit:
         for m in self.members:
             m.kind.write(writer, getattr(unit, m.name))
         for p in unit.ports:
-            writer.u8(p)
+            writer.port(p)
 
 class Variant:
     def __init__(self):

@@ -2,7 +2,7 @@ use std::io::{Result, Error, ErrorKind};
 use std::collections::{HashMap};
 use rand_distr::{Normal, Distribution};
 use crate::arcadia::actors::Body;
-use crate::arcadia::register::{File, Plain, Queue, Port};
+use crate::arcadia::register::{File, Plain, Queue, Port, Slot, MakeSlot};
 use crate::arcadia::storage::{Reader,Writer,Factory,Stored};
 use crate::arcadia::blueprints::BluePrint;
 use crate::arcadia::values::Seed;
@@ -467,4 +467,8 @@ impl Compartment
  Ok(())
  }
 
+ pub fn make_port<S, V>(&mut self, name: &str) -> Port where Slot: MakeSlot<S, V>
+ {
+  self.registers.make::<S, V>("", name)
+ }
 }

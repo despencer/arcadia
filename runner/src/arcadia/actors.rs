@@ -7,6 +7,7 @@ use crate::arcadia::control::{Compartment, UnitFactory};
 use crate::arcadia::values::{Asset, Seed};
 use crate::arcadia::storage::{Reader, Writer, Factory, Stored};
 use crate::arcadia::places::World;
+use crate::arcadia::register::{Port, Queue};
 
 #[derive(Default, Debug)]
 pub enum ActorInside
@@ -63,17 +64,28 @@ pub struct Body
  commune: Id<Commune>,
  home: Id<World>,
  credits: Asset,
+ output: Port,
  inside: OldInterface<ActorInside>,
 }
 
 impl Body
 {
+ pub fn new(&mut self, id: Id<Actor>, commune: Id<Commune>, home: Id<World>,  seed: &mut Seed, compartment: &mut Compartment)
+ {
+  self.id = id;
+  self.commune = commune;
+  self.home = home;
+  self.credits = seed.credits.take_all();
+  self.output = compartment.make_port::<Queue, interface::Universe>("/gateway/output");
+ }
+
  pub fn load(&mut self, reader: &mut Reader) -> Result<()>
  {
    self.id = Id::load(reader)?;
    self.commune = Id::load(reader)?;
    self.home = Id::load(reader)?;
    self.credits = Asset::load(reader)?;
+   self.output = reader.port()?;
    self.inside.load(reader)?;
    Ok(())
  }
@@ -84,6 +96,7 @@ impl Body
    self.commune.save(writer)?;
    self.home.save(writer)?;
    self.credits.save(writer)?;
+   writer.port(self.output)?;
    self.inside.save(writer)?;
    Ok(())
  }
@@ -169,11 +182,8 @@ impl Actor
  pub fn new(id: Id<Actor>, commune: Id<Commune>, home: Id<World>,  seed: &mut Seed) -> Actor
  {
   let mut actor = Actor::default();
-  actor.body.id = id;
-  actor.body.commune = commune;
-  actor.body.home = home;
-  actor.body.credits = seed.credits.take_all();
   std::mem::swap(&mut actor.control, &mut seed.seed);
+  actor.body.new(id, commune, home, seed, &mut actor.control);
   actor
  }
 }

@@ -225,6 +225,7 @@ class Actor:
         self.commune = 0
         self.home = 0
         self.credits = 0
+        self.output = 0
         self.inside = []
         self.control = Compartment()
 
@@ -237,6 +238,7 @@ class Actor:
         actor.commune = reader.u64()
         actor.home = reader.u64()
         actor.credits = reader.u32()
+        actor.output = reader.port()
         reader.array(actor.inside, reader.metastr.messages['ActorInside'].read)
         actor.control.load(reader)
         return actor
@@ -247,6 +249,7 @@ class Actor:
         writer.u64(self.commune)
         writer.u64(self.home)
         writer.u32(self.credits)
+        writer.port(self.output)
         writer.array(self.inside, comms.Message.save)
         self.control.save(writer)
 
