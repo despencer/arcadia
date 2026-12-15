@@ -9,41 +9,6 @@ use crate::arcadia::commune::Commune;
 use crate::arcadia::telemetry;
 use crate::arcadia::universe;
 
-#[derive(Default, Debug)]
-pub struct OldInterface<T>
-{
- messages: VecDeque<T>
-}
-
-impl<T> OldInterface<T>
-{
- pub fn put(&mut self, message: T)
- {
-  self.messages.push_back(message);
- }
-
- pub fn get(&mut self) -> Option<T>
- {
-  self.messages.pop_front()
- }
-}
-
-impl<T:Factory> OldInterface<T>
-{
- pub fn load(&mut self, reader: &mut Reader) -> Result<()>
- {
-  reader.vecdeque(&mut self.messages)
- }
-}
-
-impl<T:Stored> OldInterface<T>
-{
- pub fn save(&self, writer: &mut Writer) -> Result<()>
- {
-  writer.vecdeque(&self.messages)
- }
-}
-
 #[derive(Default, Debug, Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
 pub enum PartyType
 {

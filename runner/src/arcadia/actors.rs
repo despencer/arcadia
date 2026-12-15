@@ -1,61 +1,13 @@
 use std::io::{Result, Error, ErrorKind};
 use crate::arcadia::common::Id;
 use crate::arcadia::commune::Commune;
-use crate::arcadia::interface::{OldInterface, Hub};
+use crate::arcadia::interface::Hub;
 use crate::arcadia::interface;
 use crate::arcadia::control::{Compartment, UnitFactory};
 use crate::arcadia::values::{Asset, Seed};
 use crate::arcadia::storage::{Reader, Writer, Factory, Stored};
 use crate::arcadia::places::World;
 use crate::arcadia::register::{Port, Queue, File};
-
-/*#[derive(Default, Debug)]
-pub enum ActorInside
-{
- #[default]
- Empty,
- Make { seed: Seed }
-}
-
-impl ActorInside
-{
- const EMPTY: u8 = 1;
- const MAKE: u8 = 2;
- fn version() -> u8 { 1 }
-}
-
-impl Factory for ActorInside
-{
- fn load(reader: &mut Reader) -> Result<Self>
- {
-  if reader.u8()? > Self::version()
-         { return Err(Error::new(ErrorKind::InvalidData, "Unknown actorinside interface version")); }
-
-  let utype = reader.u8()?;
-  let act = match utype
-        {
-        Self::EMPTY => Self::Empty { },
-        Self::MAKE => Self::Make { seed: Seed::load(reader)? },
-        _ => return Err(Error::new(ErrorKind::InvalidData, "Unknown actorinside interface"))
-        };
-  Ok(act)
- }
-}
-
-impl Stored for ActorInside
-{
- fn save(&self, writer: &mut Writer) -> Result<()>
- {
-  writer.u8(Self::version())?;
-  match self
-    {
-    Self::Empty => { writer.u8(Self::EMPTY)? },
-    Self::Make {seed} =>
-           { writer.u8(Self::MAKE)?; seed.save(writer)? },
-    }
-  Ok( () )
- }
-}*/
 
 #[derive(Default, Debug)]
 pub struct Body
