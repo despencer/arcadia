@@ -246,13 +246,13 @@ impl<V> QueueAccess<V> for Slot where Data:PlainAccess<V>, Data: From<V>, V: Try
 {
  fn push(&mut self, value:V)
  {
-  let &mut Self::Queue {ref mut data} = self else { panic!("Wrong data type") };
+  let &mut Self::Queue {ref mut data} = self else { panic!("Wrong data type for push") };
   data.push_back(Data::from(value));
  }
 
  fn pop(&mut self) -> Option<V>
  {
-  let &mut Self::Queue {ref mut data} = self else { panic!("Wrong data type") };
+  let &mut Self::Queue {ref mut data} = self else { panic!("Wrong data type for pop") };
   if let Some(value) = data.pop_front()
       { V::try_from(value).ok() }
    else

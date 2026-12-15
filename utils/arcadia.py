@@ -157,18 +157,13 @@ class Value:
     def __repr__(self):
         return str(f'{self.name}={self.value}')
 
-def make_subnode(node, name):
-    if name[0] == '/':
-        return name
-    return node + "/" + name
-
-class Values:
+class Register:
     def __init__(self):
         self.values = []
 
     def load(self, reader):
         if reader.u8() != 1:
-            raise Exception('Unknown version of Values')
+            raise Exception('Unknown version of Register')
         self.values = []
         for i in range( reader.u32() ):
             self.values.append( reader.metastr.read_value(reader) )
@@ -189,6 +184,9 @@ class Values:
                 return i
         return None
 
+    def append(self, value):
+        self.values.append(value)
+
 class Unit:
     def __init__(self, meta):
         self.meta = meta
@@ -201,23 +199,20 @@ class Compartment:
     def __init__(self):
         self.compartments = []
         self.units = []
-        self.values = Values()
+        self.register = Register()
 
     def load(self, reader):
         if reader.u8() != 1:
             raise Exception('Unknown version of Compartment')
         reader.array(self.compartments, Compartment.load)
         reader.array(self.units, reader.metastr.read_unit)
-        self.values.load(reader)
+        self.register.load(reader)
 
     def save(self, writer):
         writer.u8(1)
         writer.array(self.compartments, Compartment.save)
         writer.array(self.units, Unit.save)
-        self.values.save(writer)
-
-    def has_value(self, name):
-        return self.values.has_value(name)
+        self.register.save(writer)
 
 class Actor:
     def __init__(self):
@@ -225,7 +220,7 @@ class Actor:
         self.commune = 0
         self.home = 0
         self.credits = 0
-        self.output = 0
+        self.output = None
         self.inside = []
         self.control = Compartment()
 
@@ -281,11 +276,12 @@ class Commune:
         self.billing = 0
         self.actors = []
 
-    def addactor(self, homeid, commhub):
+    def addactor(self, homeid, commhub, structure):
         actor = Actor()
         actor.id = commhub.genreceiver(comms.Receiver.ACTOR)
         actor.home = homeid
         actor.commune = self.id
+        actor.output = units.Port.create(structure, "/gateway/output", "queue", "Message.Universe").make(actor.control.register, "")
         self.actors.append(actor)
         return actor
 
@@ -336,7 +332,7 @@ class Universe:
         return self.realm.addworld(self.commhub)
 
     def addactor(self, home):
-        actor = self.commune.addactor(home.id, self.commhub)
+        actor = self.commune.addactor(home.id, self.commhub, self.units)
         home.addactor(actor.id)
         return actor
 

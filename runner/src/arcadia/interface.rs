@@ -158,12 +158,12 @@ impl Hub
 
  pub fn send<T>(&mut self, receiver: Id<T>, message: Universe)
  {
-  log::debug!("Hub::Send #{:?}", receiver);
+  log::debug!("Hub::Send to #{:?} {:?}", receiver, message);
   self.telemetry.write(self.timetick, &message).unwrap();
   if let Some(mailbox) = self.receivers.get_mut( &receiver.get_value() )
      {
      mailbox.messages.push_back(message);
-     log::debug!("Hub::Send #{:?} pushed", receiver);
+     log::debug!("Hub::Send to #{:?} pushed", receiver);
      }
  }
 
@@ -217,6 +217,11 @@ impl Universe
  const ACTOR: u8 = 1;
 
  fn version() -> u8 { 1 }
+}
+
+impl std::fmt::Debug for Universe
+{
+ fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result { write!(f, "<Universe>")  }
 }
 
 impl Factory for Universe

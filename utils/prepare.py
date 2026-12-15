@@ -14,8 +14,6 @@ def make(args):
     with open(args.template) as tfile:
         ytmpl = yaml.load(tfile, Loader=yaml.Loader)
         uni.units.make(ytmpl['control'], actor.control)
-    actor.control.values.credits = 1000.0
-    actor.control.values.birth = False
     return uni
 
 def main():

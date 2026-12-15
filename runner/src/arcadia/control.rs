@@ -6,7 +6,7 @@ use crate::arcadia::register::{File, Plain, Queue, Port, Slot, MakeSlot};
 use crate::arcadia::storage::{Reader,Writer,Factory,Stored};
 use crate::arcadia::blueprints::BluePrint;
 use crate::arcadia::values::Seed;
-use crate::arcadia::interface::Universe;
+use crate::arcadia::interface::{Universe, Actor};
 
 pub struct Sampler
 {
@@ -320,7 +320,7 @@ impl Unit for Spawner
  fn tick(&mut self, registers: &mut File, body: &mut Body)
  {
   while let Some(seed) = registers.pop::<Seed>(self.seeds)
-    { body.birth(seed); }
+     { registers.push(self.output, Universe::Actor { actor: Actor::Make { parent: body.id(), home: body.home(), seed:seed } }  ); }
  }
 
  fn make(&mut self, _bp: &BluePrint, _root: &BluePrint, registers: &mut File, node: &String) -> Result<()>
@@ -382,6 +382,8 @@ impl std::fmt::Debug for Compartment
 impl Compartment
 {
  fn version(&self) -> u8 { 1 }
+
+ pub fn registers(&mut self) -> &mut File { &mut self.registers }
 
  pub fn tick(&mut self, body: &mut Body)
  {

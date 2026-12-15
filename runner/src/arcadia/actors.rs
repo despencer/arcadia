@@ -7,7 +7,7 @@ use crate::arcadia::control::{Compartment, UnitFactory};
 use crate::arcadia::values::{Asset, Seed};
 use crate::arcadia::storage::{Reader, Writer, Factory, Stored};
 use crate::arcadia::places::World;
-use crate::arcadia::register::{Port, Queue};
+use crate::arcadia::register::{Port, Queue, File};
 
 #[derive(Default, Debug)]
 pub enum ActorInside
@@ -60,7 +60,7 @@ impl Stored for ActorInside
 #[derive(Default, Debug)]
 pub struct Body
 {
- pub id: Id<Actor>,
+ id: Id<Actor>,
  commune: Id<Commune>,
  home: Id<World>,
  credits: Asset,
@@ -70,6 +70,9 @@ pub struct Body
 
 impl Body
 {
+ pub fn id(&self) -> Id<Actor> { self.id }
+ pub fn home(&self) -> Id<World> { self.home }
+
  pub fn new(&mut self, id: Id<Actor>, commune: Id<Commune>, home: Id<World>,  seed: &mut Seed, compartment: &mut Compartment)
  {
   self.id = id;
@@ -129,9 +132,11 @@ impl Body
   self.credits.deposit(amount);
  }
 
- pub fn tick(&mut self, hub: &mut Hub)
+ pub fn tick(&mut self, hub: &mut Hub, registers: &mut File)
  {
-  while let Some(event) = self.inside.get()
+  while let Some(message) = registers.pop::<interface::Universe>(self.output)
+    { hub.send(self.commune, message); }
+/*  while let Some(event) = self.inside.get()
     {
      match event
        {
@@ -142,7 +147,7 @@ impl Body
               }, 
          _ => {}
        }
-    }
+    }*/
   for event in hub.mail(self.id)
     {
     match event
@@ -175,7 +180,7 @@ impl Actor
 
  pub fn tick(&mut self, hub: &mut Hub)
  {
-  self.body.tick(hub);
+  self.body.tick(hub, self.control.registers());
   self.control.tick(&mut self.body);
  }
 

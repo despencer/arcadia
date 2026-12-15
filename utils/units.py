@@ -67,7 +67,7 @@ class Compound:
         pass
 
     def make(self, junitdef, builder, node):
-        subnode = arcadia.make_subnode(node, junitdef['node'])
+        subnode = make_subnode(node, junitdef['node'])
         for ju in junitdef['units']:
             builder.structure.make_unit(ju, builder, subnode)
 
@@ -78,6 +78,11 @@ class Compound:
         unit.name = junit['name']
         return unit
 
+def make_subnode(node, name):
+    if name[0] == '/':
+        return name
+    return node + "/" + name
+
 class Port:
     def __init__(self):
         self.name = ''
@@ -86,13 +91,25 @@ class Port:
     @classmethod
     def load(cls, jp, structure):
         p = cls()
-#        p.name = "/generation/" + jp['name']
         p.name = jp['name']
         p.slot = Slot.load(jp, structure)
         return p
 
+    @classmethod
+    def create(cls, structure, name, slot, atype):
+        p = cls()
+        p.name = name
+        p.slot = Slot.create(structure, slot, atype)
+        return p
+
     def make(self, node):
         return self.slot.make(node, self.name)
+
+    def make(self, register, node):
+        fqn = make_subnode(node, self.name)
+        if not register.has_value(fqn):
+            register.append( self.slot.make(node, self.name) )
+        return register.get_port(fqn)
 
 class Unit:
     def __init__(self):
@@ -123,10 +140,7 @@ class Unit:
                 if jm['name'] == m.name:
                     setattr(unit, m.name, m.kind.make(jm['value']))
         for port in self.ports:
-            fqn = arcadia.make_subnode(node, port.name)
-            if not builder.control.has_value(fqn):
-                builder.control.values.values.append(port.make(node))
-            unit.ports.append(builder.control.values.get_port(fqn))
+            unit.ports.append( port.make(builder.control.register, node) )
         builder.control.units.append(unit)
 
     def read(self, reader):
@@ -214,6 +228,13 @@ class Slot:
             s.access = jp['slot']
         return s
 
+    @classmethod
+    def create(cls, structure, access, atype):
+        s = cls()
+        s.kind = structure.get_value_type(atype)
+        s.access = access
+        return s
+
     def make(self, node, name):
         if self.access == 'value':
             default = self.kind.default()
@@ -221,7 +242,7 @@ class Slot:
             default = []
         else:
             raise Exception(f"Unknown slot type {self.access}")
-        return arcadia.Value(self, arcadia.make_subnode(node, name), default)
+        return arcadia.Value(self, make_subnode(node, name), default)
 
     @classmethod
     def read(cls, structure, reader, name):

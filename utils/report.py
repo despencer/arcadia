@@ -3,7 +3,7 @@
 import arcadia
 
 def values(actor):
-    return "values: " + ', '.join(map(str, actor.control.values.values))
+    return "values: " + ', '.join(map(str, actor.control.register.values))
 
 def unit_params(unit):
     return f'${unit.meta.id}:['+ ', '.join(map(lambda x: str(getattr(unit, x.name))  , unit.meta.members))  +']'
