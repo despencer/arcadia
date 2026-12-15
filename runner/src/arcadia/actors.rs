@@ -9,7 +9,7 @@ use crate::arcadia::storage::{Reader, Writer, Factory, Stored};
 use crate::arcadia::places::World;
 use crate::arcadia::register::{Port, Queue, File};
 
-#[derive(Default, Debug)]
+/*#[derive(Default, Debug)]
 pub enum ActorInside
 {
  #[default]
@@ -55,7 +55,7 @@ impl Stored for ActorInside
     }
   Ok( () )
  }
-}
+}*/
 
 #[derive(Default, Debug)]
 pub struct Body
@@ -65,7 +65,7 @@ pub struct Body
  home: Id<World>,
  credits: Asset,
  output: Port,
- inside: OldInterface<ActorInside>,
+// inside: OldInterface<ActorInside>,
 }
 
 impl Body
@@ -89,7 +89,7 @@ impl Body
    self.home = Id::load(reader)?;
    self.credits = Asset::load(reader)?;
    self.output = reader.port()?;
-   self.inside.load(reader)?;
+//   self.inside.load(reader)?;
    Ok(())
  }
 
@@ -100,7 +100,7 @@ impl Body
    self.home.save(writer)?;
    self.credits.save(writer)?;
    writer.port(self.output)?;
-   self.inside.save(writer)?;
+//   self.inside.save(writer)?;
    Ok(())
  }
 
@@ -114,11 +114,11 @@ impl Body
   self.credits.take(amount)
  }
 
- pub fn birth(&mut self, seed: Seed)
+/* pub fn birth(&mut self, seed: Seed)
  {
   log::debug!("Body birth request {:?} have {:?}", seed.credits, self.credits);
   self.inside.put( ActorInside::Make { seed: seed } );
- }
+ }*/
 
  pub fn billing(&mut self, amount: u32, hub: &mut Hub)
  {
