@@ -17,7 +17,6 @@ pub struct Body
  home: Id<World>,
  credits: Asset,
  output: Port,
-// inside: OldInterface<ActorInside>,
 }
 
 impl Body
@@ -41,7 +40,6 @@ impl Body
    self.home = Id::load(reader)?;
    self.credits = Asset::load(reader)?;
    self.output = reader.port()?;
-//   self.inside.load(reader)?;
    Ok(())
  }
 

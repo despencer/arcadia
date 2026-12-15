@@ -117,13 +117,4 @@ interfaces:
             parameters:
                 - name: actor
                   type: Message.Actor
-   - message: ActorInside
-     variants:
-          - type: Empty
-            id: 1
-            parameters: []
-          - type: Make
-            id: 2
-            parameters:
-                - name: seed
-                  type: Seed
+
