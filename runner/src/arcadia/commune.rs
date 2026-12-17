@@ -35,7 +35,7 @@ impl Commune
                       },
                   interface::Actor::Drop {id} =>
                       {
-                      let index = self.actors.iter().position(|x| x.get_id() == id).unwrap();
+                      let index = self.actors.iter().position(|x| x.id() == id).unwrap();
                       self.actors.remove(index);
                       hub.remove(id);
                       hub.send(hub.universe, interface::Universe::Actor { actor: interface::Actor::Drop { id: id } } );
@@ -45,7 +45,7 @@ impl Commune
       }
     }
   for a in &self.actors
-   { hub.send(a.get_id(), interface::Universe::Actor { actor: interface::Actor::Bill { id: a.get_id(), amount:self.billing } } ); }
+   { hub.send(a.id(), interface::Universe::Actor { actor: interface::Actor::Bill { id: a.id(), amount:self.billing } } ); }
   for a in self.actors.iter_mut()
       { a.tick(hub); }
  }
