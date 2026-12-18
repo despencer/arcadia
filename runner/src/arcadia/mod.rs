@@ -10,3 +10,4 @@ pub mod register;
 pub mod blueprints;
 pub mod commune;
 pub mod values;
+pub mod game;

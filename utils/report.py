@@ -6,7 +6,7 @@ def values(actor):
     return "values: " + ', '.join(map(str, actor.control.register.values))
 
 def unit_params(unit):
-    return f'${unit.meta.id}:['+ ', '.join(map(lambda x: str(getattr(unit, x.name))  , unit.meta.members))  +']'
+    return f'${unit.meta.id}/{unit.meta.name}:['+ ', '.join(map(lambda x: str(getattr(unit, x.name))  , unit.meta.members))  +']'
 
 def params(actor):
     return "units: "+ ', '.join(map(unit_params, actor.control.units))

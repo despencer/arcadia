@@ -30,7 +30,7 @@ units:
      id: 4
      data:
        - name: giveaway
-         type: u32
+         type: Sampler
      ports:
        - name: birth
          type: bool

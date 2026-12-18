@@ -2,7 +2,7 @@ use std::io::{Result, Error, ErrorKind};
 use std::collections::{HashMap};
 use rand_distr::{Normal, Distribution};
 use crate::arcadia::actors::Body;
-use crate::arcadia::register::{File, Plain, Queue, Port, Slot, MakeSlot};
+use crate::arcadia::register::{File, Plain, Queue, Port};
 use crate::arcadia::storage::{Reader,Writer,Factory,Stored};
 use crate::arcadia::blueprints::BluePrint;
 use crate::arcadia::values::Seed;
@@ -11,6 +11,7 @@ use crate::arcadia::interface::{Universe, Actor};
 pub struct Sampler
 {
  nominal: u32,
+ precision: u32,
  selector: Normal<f32>
 }
 
@@ -18,16 +19,17 @@ impl Default for Sampler
 {
  fn default() -> Self
  {
-  Sampler { nominal: 0, selector: Normal::new(0.0, 1.0).unwrap() }
+  Sampler { nominal: 0, precision: 1000, selector: Normal::new(0.0, 1.0).unwrap() }
  }
 }
 
 impl Sampler
 {
- pub fn set(&mut self, value: u32)
+ pub fn set(&mut self, value: u32, variance: u32)
  {
   self.nominal = value;
-  self.selector = Normal::new(value as f32, (value as f32)/10.0).unwrap();
+  self.precision = variance;
+  self.selector = Normal::new(self.nominal as f32, (self.nominal as f32)*(self.precision as f32)/1000.0).unwrap();
  }
 
  pub fn sample(&self) -> u32
@@ -37,6 +39,18 @@ impl Sampler
   if r <= 0.0
      { return 0; }
   r as u32
+ }
+
+ pub fn load(&mut self, reader: &mut Reader) -> Result<()>
+ {
+  self.set(reader.u32()?, reader.u32()?);
+  Ok(())
+ }
+
+ pub fn save(&self, target: &mut Writer) -> Result<()>
+ {
+  target.u32(self.nominal)?;
+  target.u32(self.precision)
  }
 }
 
@@ -77,6 +91,10 @@ impl Variator
      { return 2_000_000_000; }
   r as u32
  }
+
+ fn load(&mut self, reader: &mut Reader) -> Result<()> { self.set( reader.u32()? ); Ok(()) }
+ fn save(&self, target: &mut Writer) -> Result<()> { target.u32(self.precision) }
+
 }
 
 pub trait Unit
@@ -207,14 +225,14 @@ impl Unit for BirthCredit
 
  fn load(&mut self, _version: u8, reader: &mut Reader) -> Result<()>
  {
-  self.giveaway.set( reader.u32()? );
+  self.giveaway.load(reader)?;
   self.birth = reader.port()?;
   self.birthcredits = reader.port()?;
   Ok(())
  }
  fn save(&self, target: &mut Writer) -> Result<()>
  {
-  target.u32(self.giveaway.nominal)?;
+  self.giveaway.save(target)?;
   target.port(self.birth)?;
   target.port(self.birthcredits)?;
   Ok(())
@@ -233,7 +251,7 @@ impl Unit for BirthCredit
 
  fn make(&mut self, bp: &BluePrint, _root: &BluePrint, registers: &mut File, node: &String) -> Result<()>
  {
-  self.giveaway.set( bp.get_u32(0)? );
+  self.giveaway.set( bp.get_u32(0)?, bp.get_u32(1)? );
   self.birth = registers.make::<Plain, bool>(node, "birth");
   self.birthcredits = registers.make::<Queue, Seed>(node, "birthcredits");
   Ok( () )
@@ -256,7 +274,7 @@ impl Unit for ChildMaker
 
  fn load(&mut self, _version: u8, reader: &mut Reader) -> Result<()>
  {
-  self.variator.set( reader.u32()? );
+  self.variator.load(reader)?;
   self.blueprints = BluePrint::load(reader)?;
   self.birthcredits = reader.port()?;
   self.seeds = reader.port()?;
@@ -265,7 +283,7 @@ impl Unit for ChildMaker
 
  fn save(&self, target: &mut Writer) -> Result<()>
  {
-  target.u32(self.variator.precision)?;
+  self.variator.save(target)?;
   self.blueprints.save(target)?;
   target.port(self.birthcredits)?;
   target.port(self.seeds)?;
@@ -467,10 +485,5 @@ impl Compartment
      _ => return Err(Error::new(ErrorKind::InvalidData, "Invalid instructions for a unit"))
     }
  Ok(())
- }
-
- pub fn make_port<S, V>(&mut self, name: &str) -> Port where Slot: MakeSlot<S, V>
- {
-  self.registers.make::<S, V>("", name)
  }
 }

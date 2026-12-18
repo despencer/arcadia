@@ -5,16 +5,10 @@ import yaml
 import arcadia
 
 def make(args):
-    uni = arcadia.Universe.make()
-    uni.commune.billing = 10
-    world = uni.addworld()
-    world.production = 1000
-    actor = uni.addactor(world)
-    actor.credits = 1000
     with open(args.template) as tfile:
         ytmpl = yaml.load(tfile, Loader=yaml.Loader)
-        uni.units.make(ytmpl['control'], actor.control)
-    return uni
+        uni = arcadia.Universe.make(ytmpl)
+        return uni
 
 def main():
     import argparse

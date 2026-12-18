@@ -5,6 +5,7 @@ use crate::arcadia::actors::Actor;
 use crate::arcadia::interface::Hub;
 use crate::arcadia::interface;
 use crate::arcadia::control::Sampler;
+use crate::arcadia::game;
 
 #[derive(Default)]
 pub struct World
@@ -12,6 +13,7 @@ pub struct World
  id: Id<World>,
  production: u32,
  feeder: Sampler,
+ gamer: game::Manager,
  actors: Vec<Id<Actor>>,
 }
 
@@ -53,11 +55,11 @@ impl World
  {
   if self.actors.len() > 0
     {
-    self.feeder.set( self.production / (self.actors.len() as u32) );
+    self.feeder.set( self.production / (self.actors.len() as u32), 1000 );
     }
   else
     {
-    self.feeder.set(0);
+    self.feeder.set(0, 1000);
     }
  }
 }
@@ -70,6 +72,7 @@ impl Factory for World
    let mut world = World::default();
    world.id = Id::<World>::load(source)?;
    world.production = source.u32()?;
+   world.gamer.load(source)?;
    source.vec(&mut world.actors)?;
    world.adjust_feeder();
    log::debug!("World {:?} loaded", world.id);
@@ -83,6 +86,7 @@ impl Stored for World
  {
    self.id.save(target)?;
    target.u32(self.production)?;
+   self.gamer.save(target)?;
    log::debug!("World {:?} saving, {} actors", self.id, self.actors.len());
    target.vec(&self.actors)?;
    Ok(())

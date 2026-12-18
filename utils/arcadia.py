@@ -2,6 +2,7 @@ import os
 import arhistory
 import units
 import comms
+import game
 import storage
 
 UNIVERSE_VERSION=1
@@ -145,6 +146,37 @@ class Seed:
     def __repr__(self):
         return f"Seed {self.credits}"
 
+class Sampler:
+    def __init__(self):
+        self.nominal = 0
+        self.precision = 1
+
+    @classmethod
+    def make(cls, jvalue):
+        sampler = cls()
+        value = jvalue.split('@')
+        sampler.nominal = int(value[0])
+        sampler.precision = int(value[1])
+        return sampler
+
+    @classmethod
+    def make_from(cls, metastr, jvalue):
+        return cls.make(jvalue)
+
+    @classmethod
+    def load(cls, reader):
+        sampler = cls()
+        sampler.nominal = reader.u32()
+        sampler.precision = reader.u32()
+        return sampler
+
+    def save(self, writer):
+        writer.u32(self.nominal)
+        writer.u32(self.precision)
+
+    def __repr__(self):
+        return f"{self.nominal}@{self.precision}"
+
 class Value:
     def __init__(self, meta, name, value):
         self.meta = meta
@@ -249,22 +281,32 @@ class World:
     def __init__(self):
         self.id = 0
         self.production = 0
+        self.gamer = game.Manager()
         self.actors = []
 
     def addactor(self, aid):
         self.actors.append(aid)
 
     @classmethod
+    def make(cls, jworld):
+        world = cls()
+        world.production = jworld['production']
+        world.gamer = game.Manager.make(jworld['gamer'])
+        return world
+
+    @classmethod
     def load(cls, reader):
         world = cls()
         world.id = reader.u64()
         world.production = reader.u32()
+        world.gamer.load(reader)
         reader.array(world.actors, storage.read_id)
         return world
 
     def save(self, writer):
         writer.u64(self.id)
         writer.u32(self.production)
+        self.gamer.save(writer)
         writer.array(self.actors, storage.write_id)
 
 class Commune:
@@ -273,14 +315,19 @@ class Commune:
         self.billing = 0
         self.actors = []
 
-    def addactor(self, homeid, commhub, structure):
+    def addactor(self, homeid, commhub, structure, jactor):
         actor = Actor()
         actor.id = commhub.genreceiver(comms.Receiver.ACTOR)
         actor.home = homeid
         actor.commune = self.id
         actor.output = units.Port.create(structure, "/gateway/output", "queue", "Message.Universe").make(actor.control.register, "")
+        actor.credits = jactor['credits']
+        structure.make(jactor['control'], actor.control)
         self.actors.append(actor)
         return actor
+
+    def make(self, jcommune):
+        self.billing = jcommune['billing']
 
     @classmethod
     def load(cls, reader):
@@ -300,8 +347,8 @@ class Realm:
         self.id = 0
         self.worlds = []
 
-    def addworld(self, commhub):
-        world = World()
+    def addworld(self, commhub, jworld):
+        world = World.make(jworld)
         world.id = commhub.genreceiver(comms.Receiver.WORLD)
         self.worlds.append(world)
         return world
@@ -325,21 +372,23 @@ class Universe:
         self.realm = Realm()
         self.commhub = comms.Hub()
 
-    def addworld(self):
-        return self.realm.addworld(self.commhub)
-
-    def addactor(self, home):
-        actor = self.commune.addactor(home.id, self.commhub, self.units)
+    def addactor(self, home, jactor):
+        actor = self.commune.addactor(home.id, self.commhub, self.units, jactor)
         home.addactor(actor.id)
         return actor
 
     @classmethod
-    def make(cls):
+    def make(cls, juniverse):
         uni = cls()
         uni.commhub.lastseqid = 1
         uni.id = uni.commhub.genreceiver(comms.Receiver.UNIVERSE)
         uni.commune.id = uni.commhub.genreceiver(comms.Receiver.COMMUNE)
         uni.realm.id = uni.commhub.genreceiver(comms.Receiver.REALM)
+        uni.commune.make(juniverse['commune'])
+        for w in juniverse['worlds']:
+            world = uni.realm.addworld(uni.commhub, w)
+            for a in w['actors']:
+                uni.addactor(world, a)
         return uni
 
     @classmethod

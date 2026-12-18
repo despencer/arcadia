@@ -296,7 +296,7 @@ class ValueType:
 class Structure:
     def __init__(self):
         self.kinds = { 'u32':SimpleType('u32', 0), 'u64':SimpleType('u64', 0), 'f32':SimpleType('f32', 0.0), 'bool':SimpleType('bool', False),
-                       'Seed':CommonType('Seed', self, arcadia.Seed),
+                       'Seed':CommonType('Seed', self, arcadia.Seed), 'Sampler':CommonType('Sampler', self, arcadia.Sampler),
                        'blueprint': CommonType('Blueprint', self, arcadia.BluePrint) }
         self.unitids = {}
         self.unitnames = {}
