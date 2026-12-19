@@ -122,7 +122,13 @@ impl Hub
     }
  }
 
- pub fn send<T>(&mut self, receiver: Id<T>, message: Universe)
+ pub fn send<T, M: Into<Universe>>(&mut self, receiver: Id<T>, message: M)
+// pub fn send<T>(&mut self, receiver: Id<T>, message: Universe)
+ {
+  self.send_message(receiver, message.into());
+ }
+
+ fn send_message<T>(&mut self, receiver: Id<T>, message: Universe)
  {
   log::debug!("Hub::Send to #{:?} {:?}", receiver, message);
   self.telemetry.write(self.timetick, &message).unwrap();
