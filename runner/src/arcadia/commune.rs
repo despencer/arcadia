@@ -41,7 +41,8 @@ impl Commune
                       hub.send(hub.universe, interface::Universe::Actor { actor: interface::Actor::Drop { id: id } } );
                       },
                   _ => {}
-                  }
+                  },
+      _ => {}
       }
     }
   for a in &self.actors

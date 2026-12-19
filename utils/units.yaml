@@ -110,6 +110,13 @@ interfaces:
             parameters:
                 - name: id
                   type: u64
+   - message: Gaming
+     variants:
+          - type: Announcement
+            id: 1
+            parameters:
+                - name: id
+                  type: u64
    - message: Universe
      variants:
           - type: Actor
@@ -117,4 +124,9 @@ interfaces:
             parameters:
                 - name: actor
                   type: Message.Actor
+          - type: Gaming
+            id: 2
+            parameters:
+                - name: message
+                  type: Message.Gaming
 

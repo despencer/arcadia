@@ -52,7 +52,8 @@ impl Gateway
                              {  hub.send(body.commune(), interface::Universe::Actor { actor: interface::Actor::Drop { id: body.id() } } );  }
                        },
                   _ => {}
-                  }
+                  },
+      _ => {}
       }
     }
  }

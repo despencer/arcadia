@@ -8,6 +8,7 @@ use crate::arcadia::places::{Realm, World};
 use crate::arcadia::commune::Commune;
 use crate::arcadia::telemetry;
 use crate::arcadia::universe;
+use crate::arcadia::game;
 
 #[derive(Default, Debug, Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
 pub enum PartyType
@@ -175,13 +176,23 @@ impl Hub
 pub enum Universe
 {
  Actor { actor: Actor },
+ Gaming { message: game::Gaming },
 }
 
 impl Universe
 {
  const ACTOR: u8 = 1;
+ const GAMING: u8 = 2;
 
  fn version() -> u8 { 1 }
+ fn kind(&self) -> u8
+ {
+  match self
+    {
+    Self::Actor {..} => Self::ACTOR,
+    Self::Gaming {..} => Self::GAMING,
+    }
+ }
 }
 
 impl std::fmt::Debug for Universe
@@ -200,6 +211,7 @@ impl Factory for Universe
   let uni = match utype
         {
         Self::ACTOR => Self::Actor { actor: Actor::load(reader)? },
+        Self::GAMING => Self::Gaming { message: game::Gaming::load(reader)? },
         _ => return Err(Error::new(ErrorKind::InvalidData, "Unknown universe interface"))
         };
   Ok(uni)
@@ -211,11 +223,12 @@ impl Stored for Universe
  fn save(&self, writer: &mut Writer) -> Result<()>
  {
   writer.u8(Self::version())?;
+  writer.u8(self.kind())?;
   match self
     {
-    Self::Actor {actor} => { writer.u8(Self::ACTOR)?; actor.save(writer)? },
+    Self::Actor {actor} =>  actor.save(writer),
+    Self::Gaming {message} => message.save(writer),
     }
-  Ok( () )
  }
 }
 

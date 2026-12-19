@@ -92,7 +92,8 @@ impl Universe
                   {
                   interface::Actor::Drop {id} => { self.realm.drop_actor(id); },
                   _ => {}
-                  }
+                  },
+      _ => {}
       }
     }
  }

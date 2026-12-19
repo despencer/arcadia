@@ -35,7 +35,8 @@ impl World
                       log::info!("World {:?} add actor {:?}", self.id, id);
                       },
                   _ => {}
-                  }
+                  },
+      _ => {}
       }
     }
   for a in &self.actors

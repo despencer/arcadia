@@ -49,7 +49,7 @@ impl Writer
             interface::Actor::Drop {..} => return true,
             _ => {}
             },
-//     _ => {}
+     _ => {}
      }
   false
  }
