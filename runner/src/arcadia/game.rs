@@ -7,15 +7,14 @@ use crate::arcadia::places::World;
 use crate::arcadia::values::Asset;
 
 #[derive(Default)]
-pub struct Manager
+pub struct Generator
 {
- pub world: Id<World>,
  ante: Sampler,
  winner: Sampler,
- loser: Sampler
+ loser: Sampler,
 }
 
-impl Manager
+impl Generator
 {
  pub fn load(&mut self, reader: &mut Reader) -> Result<()>
  {
@@ -29,15 +28,34 @@ impl Manager
   self.winner.save(target)?;
   self.loser.save(target)
  }
+ fn sample(&self, hub: &mut Hub) -> Game
+ {
+  Game { id: hub.gen_id(), ante: self.ante.sample_asset(), winner: self.winner.sample_asset(), loser: self.loser.sample_asset() }
+ }
+}
+
+#[derive(Default)]
+pub struct Manager
+{
+ pub world: Id<World>,
+ generator: Generator,
+}
+
+impl Manager
+{
+ pub fn load(&mut self, reader: &mut Reader) -> Result<()>
+ {
+  self.generator.load(reader)
+ }
+
+ pub fn save(&self, target: &mut Writer) -> Result<()>
+ {
+  self.generator.save(target)
+ }
 
  pub fn tick(&mut self, hub: &mut Hub)
  {
-  self.sample_game(hub).announce(self.world, hub);
- }
-
- fn sample_game(&self, hub: &mut Hub) -> Game
- {
-  Game { id: hub.gen_id(), ante: self.ante.sample_asset(), winner: self.winner.sample_asset(), loser: self.loser.sample_asset() }
+  self.generator.sample(hub).announce(self.world, hub);
  }
 }
 
