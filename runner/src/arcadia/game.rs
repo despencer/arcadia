@@ -1,11 +1,15 @@
 use std::io::{Result, Error, ErrorKind};
 use crate::arcadia::common::Id;
 use crate::arcadia::storage::{Reader, Writer, Stored, Factory};
+use crate::arcadia::interface::{Hub, Universe};
 use crate::arcadia::control::Sampler;
+use crate::arcadia::places::World;
+use crate::arcadia::values::Asset;
 
 #[derive(Default)]
 pub struct Manager
 {
+ pub world: Id<World>,
  ante: Sampler,
  winner: Sampler,
  loser: Sampler
@@ -25,16 +29,37 @@ impl Manager
   self.winner.save(target)?;
   self.loser.save(target)
  }
+
+ pub fn tick(&mut self, hub: &mut Hub)
+ {
+  self.sample_game(hub).announce(self.world, hub);
+ }
+
+ fn sample_game(&self, hub: &mut Hub) -> Game
+ {
+  Game { id: hub.gen_id(), ante: self.ante.sample_asset(), winner: self.winner.sample_asset(), loser: self.loser.sample_asset() }
+ }
 }
 
 pub struct Game
 {
  id: Id<Game>,
+ ante: Asset,
+ winner: Asset,
+ loser: Asset,
+}
+
+impl Game
+{
+ pub fn announce(&self, target: Id<World>, hub: &mut Hub)
+ {
+  hub.send(target, Universe::Gaming { message: Gaming::Announcement { id: self.id } } );
+ }
 }
 
 pub enum Gaming
 {
- Announcement { id: Id<Game> },
+ Announcement { id: Id<Game>,  },
 }
 
 impl Gaming
@@ -76,7 +101,7 @@ impl Stored for Gaming
   writer.u8(self.kind())?;
   match self
     {
-    Self::Announcement {id} => id.save(writer)?,
+    Self::Announcement {id} => { id.save(writer)?; },
     }
   Ok( () )
  }

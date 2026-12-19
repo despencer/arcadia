@@ -154,10 +154,10 @@ impl Hub
   self.receivers.remove(&receiver.get_value());
  }
 
- pub fn gen_id(&mut self) -> u64
+ pub fn gen_id<T>(&mut self) -> Id<T>
  {
   self.lastseqid += 1;
-  self.lastseqid
+  Id::<T>::new(self.lastseqid)
  }
 
  pub fn load(&mut self, reader: &mut Reader) -> Result<()>

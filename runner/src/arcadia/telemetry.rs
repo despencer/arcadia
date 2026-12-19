@@ -49,7 +49,8 @@ impl Writer
             interface::Actor::Drop {..} => return true,
             _ => {}
             },
-     _ => {}
+     Universe::Gaming {..} => return true,
+//     _ => {}
      }
   false
  }

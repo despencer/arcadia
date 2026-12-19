@@ -13,10 +13,11 @@ impl Stored for Asset { fn save(&self, writer: &mut Writer) -> Result<()> { writ
 impl Default for Asset { fn default() -> Self { Self { credits: 0 } }
 }
 
-
 impl Asset
 {
  pub fn value(&self) -> u32 { self.credits }
+
+ pub fn make(amount: u32) -> Self { Self { credits: amount }  }
 
  pub fn has(&self, amount: u32) -> bool { self.credits >= amount }
 

@@ -3,9 +3,9 @@ use std::collections::{HashMap};
 use rand_distr::{Normal, Distribution};
 use crate::arcadia::actors::Body;
 use crate::arcadia::register::{File, Plain, Queue, Port};
-use crate::arcadia::storage::{Reader,Writer,Factory,Stored};
+use crate::arcadia::storage::{Reader, Writer, Factory, Stored};
 use crate::arcadia::blueprints::BluePrint;
-use crate::arcadia::values::Seed;
+use crate::arcadia::values::{Seed, Asset};
 use crate::arcadia::interface::{Universe, Actor};
 
 pub struct Sampler
@@ -39,6 +39,11 @@ impl Sampler
   if r <= 0.0
      { return 0; }
   r as u32
+ }
+
+ pub fn sample_asset(&self) -> Asset
+ {
+  Asset::make(self.sample())
  }
 
  pub fn load(&mut self, reader: &mut Reader) -> Result<()>

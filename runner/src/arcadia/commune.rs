@@ -26,7 +26,7 @@ impl Commune
                   {
                   interface::Actor::Make {home, mut seed, ..} =>
                       {
-                      let id = Id::<Actor>::new(hub.gen_id());
+                      let id = hub.gen_id();
                       let actor = Actor::new(id, self.id, home, &mut seed);
                       self.actors.push(actor);
                       hub.register(id);

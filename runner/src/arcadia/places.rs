@@ -41,6 +41,7 @@ impl World
     }
   for a in &self.actors
     { hub.send(*a, interface::Universe::Actor { actor: interface::Actor::Feed { id: *a, amount:self.feeder.sample() } } ); }
+  self.gamer.tick(hub);
  }
 
  pub fn drop_actor(&mut self, actor: Id<Actor>)
@@ -74,6 +75,7 @@ impl Factory for World
    world.id = Id::<World>::load(source)?;
    world.production = source.u32()?;
    world.gamer.load(source)?;
+   world.gamer.world = world.id;
    source.vec(&mut world.actors)?;
    world.adjust_feeder();
    log::debug!("World {:?} loaded", world.id);
