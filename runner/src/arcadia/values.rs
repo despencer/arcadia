@@ -1,6 +1,6 @@
 use std::io::Result;
 use crate::arcadia::storage::{Reader, Writer, Stored, Factory};
-use crate::arcadia::control::{Compartment, UnitFactory};
+use crate::arcadia::units::{Compartment, UnitFactory};
 
 #[derive(Debug)]
 pub struct Asset

@@ -3,7 +3,7 @@ use crate::arcadia::common::Id;
 use crate::arcadia::commune::Commune;
 use crate::arcadia::interface::Hub;
 use crate::arcadia::interface;
-use crate::arcadia::control::{Compartment, UnitFactory};
+use crate::arcadia::units::{Compartment, UnitFactory};
 use crate::arcadia::values::{Asset, Seed};
 use crate::arcadia::storage::{Reader, Writer, Factory, Stored};
 use crate::arcadia::places::World;

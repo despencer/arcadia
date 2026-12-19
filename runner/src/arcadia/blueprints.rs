@@ -1,6 +1,7 @@
 use std::io::{Result, Error, ErrorKind};
 use crate::arcadia::storage::{Reader,Writer,Stored,Factory};
-use crate::arcadia::control::{Variator, Compartment, UnitFactory};
+use crate::arcadia::control::{Variator};
+use crate::arcadia::units::{Compartment, UnitFactory};
 
 pub enum BluePrint
 {

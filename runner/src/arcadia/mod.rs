@@ -4,6 +4,7 @@ pub mod actors;
 pub mod places;
 pub mod interface;
 pub mod control;
+pub mod units;
 pub mod telemetry;
 pub mod storage;
 pub mod register;
