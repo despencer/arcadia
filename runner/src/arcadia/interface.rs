@@ -1,5 +1,6 @@
 use std::io::{Result, Error, ErrorKind};
 use std::collections::{VecDeque, BTreeMap};
+use derive_more::From;
 use crate::arcadia::common::Id;
 use crate::arcadia::values::Seed;
 use crate::arcadia::storage::{Reader, Writer, Stored, Factory};
@@ -123,7 +124,6 @@ impl Hub
  }
 
  pub fn send<T, M: Into<Universe>>(&mut self, receiver: Id<T>, message: M)
-// pub fn send<T>(&mut self, receiver: Id<T>, message: Universe)
  {
   self.send_message(receiver, message.into());
  }
@@ -179,6 +179,7 @@ impl Hub
  }
 }
 
+#[derive(From)]
 pub enum Universe
 {
  Actor { actor: Actor },

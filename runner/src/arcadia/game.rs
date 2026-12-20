@@ -1,7 +1,7 @@
 use std::io::{Result, Error, ErrorKind};
 use crate::arcadia::common::Id;
 use crate::arcadia::storage::{Reader, Writer, Stored, Factory};
-use crate::arcadia::interface::{Hub, Universe};
+use crate::arcadia::interface::Hub;
 use crate::arcadia::control::Sampler;
 use crate::arcadia::places::World;
 use crate::arcadia::values::Asset;
@@ -71,7 +71,6 @@ impl Game
 {
  pub fn announce(&self, target: Id<World>, hub: &mut Hub)
  {
-//  hub.send(target, Universe::Gaming { message: Gaming::Announcement { id: self.id } } );
   hub.send(target, Gaming::Announcement { id: self.id } );
  }
 }
@@ -125,5 +124,3 @@ impl Stored for Gaming
   Ok( () )
  }
 }
-
-impl From<Gaming> for Universe { fn from(message: Gaming) -> Self { Self::Gaming { message: message } } }
