@@ -3,7 +3,7 @@ use crate::arcadia::common::Id;
 use crate::arcadia::storage::{Reader, Writer, Stored, Factory};
 use crate::arcadia::interface::Hub;
 use crate::arcadia::actors::Actor;
-use crate::arcadia::control::{Sampler, Countdown};
+use crate::arcadia::control::{Sampler, Countdown, IntervalScheduler};
 use crate::arcadia::places::World;
 use crate::arcadia::values::Asset;
 
@@ -42,6 +42,7 @@ pub struct Manager
 {
  pub world: Id<World>,
  generator: Generator,
+ scheduler: IntervalScheduler,
  games: Vec<Game>,
 }
 
@@ -50,12 +51,14 @@ impl Manager
  pub fn load(&mut self, reader: &mut Reader) -> Result<()>
  {
   self.generator.load(reader)?;
+  self.scheduler = IntervalScheduler::load(reader)?;
   reader.vec(&mut self.games)
  }
 
  pub fn save(&self, writer: &mut Writer) -> Result<()>
  {
   self.generator.save(writer)?;
+  self.scheduler.save(writer)?;
   writer.vec(&self.games)
  }
 

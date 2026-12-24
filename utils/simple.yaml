@@ -6,6 +6,7 @@ worlds:
         ante: "5@100"
         winner: "300@100"
         loser: "20@100"
+        scheduler: 8
      actors:
         - credits: 1000
           control:

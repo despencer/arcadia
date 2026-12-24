@@ -96,6 +96,7 @@ impl Variator
  pub fn save(&self, target: &mut Writer) -> Result<()> { target.u32(self.precision) }
 }
 
+#[derive(Default)]
 pub struct Countdown
 {
  ticks: u32
@@ -106,10 +107,31 @@ impl Countdown
  pub fn new(start: u32) -> Self { Countdown { ticks: start } }
  pub fn load(reader: &mut Reader) -> Result<Self> { Ok( Countdown { ticks: reader.u32()? } ) }
  pub fn save(&self, target: &mut Writer) -> Result<()> { target.u32(self.ticks) }
+ pub fn set(&mut self, value: u32) { self.ticks = value; }
  pub fn tick(&mut self) -> bool
  {
   if self.ticks > 0
     { self.ticks -= 1; false }
   else { true }
  }
+}
+
+#[derive(Default)]
+pub struct IntervalScheduler
+{
+ period: u32,
+ timer: Countdown,
+}
+
+impl IntervalScheduler
+{
+ pub fn load(reader: &mut Reader) -> Result<Self> { Ok( IntervalScheduler { period: reader.u32()?, timer: Countdown { ticks: reader.u32()? } } ) }
+ pub fn save(&self, writer: &mut Writer) -> Result<()> { writer.u32(self.period)?; self.timer.save(writer) }
+ pub fn tick(&mut self) -> bool
+ {
+  let ret = self.timer.tick();
+  if ret { self.timer.set(self.period) }
+  ret
+ }
+
 }

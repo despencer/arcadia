@@ -15,7 +15,7 @@ def messages(alist):
     return "[" + ', '.join(map(str, alist)) + "]"
 
 def gamer(gamer):
-    return f'ante:{gamer.ante}, winner:{gamer.winner}, ante:{gamer.loser}, {len(gamer.games)} games'
+    return f'ante:{gamer.ante}, winner:{gamer.winner}, ante:{gamer.loser}, schedule: {gamer.scheduler}, {len(gamer.games)} games'
 
 def game(game):
     return f'#{game.id} {game.ante}/{game.winner}/{game.loser} Players:[' + ', '.join(map(str, game.participants)) + ']'

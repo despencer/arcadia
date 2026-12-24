@@ -27,9 +27,6 @@ class Game:
 
 class Manager:
     def __init__(self):
-        self.ante = arcadia.Sampler()
-        self.winner = arcadia.Sampler()
-        self.loser = arcadia.Sampler()
         self.games = []
 
     @classmethod
@@ -38,6 +35,7 @@ class Manager:
         manager.ante = arcadia.Sampler.make(jgamer['ante'])
         manager.winner = arcadia.Sampler.make(jgamer['winner'])
         manager.loser = arcadia.Sampler.make(jgamer['loser'])
+        manager.scheduler = values.IntervalScheduler.make(jgamer['scheduler'])
         return manager
 
     @classmethod
@@ -46,6 +44,7 @@ class Manager:
         manager.ante = arcadia.Sampler.load(reader)
         manager.winner = arcadia.Sampler.load(reader)
         manager.loser = arcadia.Sampler.load(reader)
+        manager.scheduler = values.IntervalScheduler.load(reader)
         reader.array(manager.games, Game.load)
         return manager
 
@@ -53,5 +52,6 @@ class Manager:
         self.ante.save(writer)
         self.winner.save(writer)
         self.loser.save(writer)
+        self.scheduler.save(writer)
         writer.array(self.games, Game.save)
 
