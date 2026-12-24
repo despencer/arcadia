@@ -64,7 +64,13 @@ impl Manager
 
  pub fn tick(&mut self, hub: &mut Hub)
  {
-  self.generator.sample(hub).announce(self.world, hub);
+  self.games.retain_mut(|game| game.tick());
+  if self.scheduler.tick()
+    {
+    let game = self.generator.sample(hub);
+    game.announce(self.world, hub);
+    self.games.push(game);
+    }
  }
 }
 
@@ -85,6 +91,11 @@ impl Game
  pub fn announce(&self, target: Id<World>, hub: &mut Hub)
  {
   hub.send(target, Gaming::Announcement { id: self.id } );
+ }
+
+ pub fn tick(&mut self) -> bool
+ {
+  !self.waiting.tick()
  }
 }
 

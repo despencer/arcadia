@@ -45,3 +45,6 @@ class Asset:
 
     def save(self, writer):
         writer.u32(self.credits)
+
+    def __repr__(self):
+        return str(self.credits)

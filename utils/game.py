@@ -3,6 +3,9 @@ import values
 import storage
 
 class Game:
+    def __init__(self):
+        self.participants = []
+
     @classmethod
     def load(cls, reader):
         game = cls()

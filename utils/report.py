@@ -15,7 +15,7 @@ def messages(alist):
     return "[" + ', '.join(map(str, alist)) + "]"
 
 def gamer(gamer):
-    return f'ante:{gamer.ante}, winner:{gamer.winner}, ante:{gamer.loser}, schedule: {gamer.scheduler}, {len(gamer.games)} games'
+    return f'ante:{gamer.ante}, winner:{gamer.winner}, loser:{gamer.loser}, schedule: {gamer.scheduler}, {len(gamer.games)} games'
 
 def game(game):
     return f'#{game.id} {game.ante}/{game.winner}/{game.loser} Players:[' + ', '.join(map(str, game.participants)) + ']'
@@ -30,7 +30,7 @@ def report(uni):
     for w in uni.realm.worlds:
         print(f'World #{w.id}, production {w.production}\n   Games: {gamer(w.gamer)}')
         for g in w.gamer.games:
-            print(f'    {game(g)}')
+            print(f'       {game(g)}')
     for a in uni.commune.actors:
         rep = f'Actor #{a.id}, credits {a.credits} at #{a.home} in #{a.commune}\n  {values(a)}\n  {params(a)}\n'
         print(rep)
