@@ -299,7 +299,7 @@ class World:
         world = cls()
         world.id = reader.u64()
         world.production = reader.u32()
-        world.gamer.load(reader)
+        world.gamer = game.Manager.load(reader)
         reader.array(world.actors, storage.read_id)
         return world
 

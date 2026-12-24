@@ -2,7 +2,8 @@ use std::io::{Result, Error, ErrorKind};
 use crate::arcadia::common::Id;
 use crate::arcadia::storage::{Reader, Writer, Stored, Factory};
 use crate::arcadia::interface::Hub;
-use crate::arcadia::control::Sampler;
+use crate::arcadia::actors::Actor;
+use crate::arcadia::control::{Sampler, Countdown};
 use crate::arcadia::places::World;
 use crate::arcadia::values::Asset;
 
@@ -30,7 +31,9 @@ impl Generator
  }
  fn sample(&self, hub: &mut Hub) -> Game
  {
-  Game { id: hub.gen_id(), ante: self.ante.sample_asset(), winner: self.winner.sample_asset(), loser: self.loser.sample_asset() }
+  Game { id: hub.gen_id(), waiting: Countdown::new(10),
+         ante: self.ante.sample_asset(), winner: self.winner.sample_asset(), loser: self.loser.sample_asset(),
+         participants: vec![] }
  }
 }
 
@@ -39,18 +42,21 @@ pub struct Manager
 {
  pub world: Id<World>,
  generator: Generator,
+ games: Vec<Game>,
 }
 
 impl Manager
 {
  pub fn load(&mut self, reader: &mut Reader) -> Result<()>
  {
-  self.generator.load(reader)
+  self.generator.load(reader)?;
+  reader.vec(&mut self.games)
  }
 
- pub fn save(&self, target: &mut Writer) -> Result<()>
+ pub fn save(&self, writer: &mut Writer) -> Result<()>
  {
-  self.generator.save(target)
+  self.generator.save(writer)?;
+  writer.vec(&self.games)
  }
 
  pub fn tick(&mut self, hub: &mut Hub)
@@ -62,16 +68,47 @@ impl Manager
 pub struct Game
 {
  id: Id<Game>,
+ waiting: Countdown,
  ante: Asset,
  winner: Asset,
  loser: Asset,
+ participants: Vec<Id<Actor>>,
 }
 
 impl Game
 {
+ fn version() -> u8 { 1 }
+
  pub fn announce(&self, target: Id<World>, hub: &mut Hub)
  {
   hub.send(target, Gaming::Announcement { id: self.id } );
+ }
+}
+
+impl Factory for Game
+{
+ fn load(reader: &mut Reader) -> Result<Self>
+ {
+  if reader.u8()? > Self::version()
+         { return Err(Error::new(ErrorKind::InvalidData, "Unknown game version")); }
+  let game = Game { id: Id::load(reader)?, waiting: Countdown::load(reader)?, 
+                    ante: Asset::load(reader)?, winner: Asset::load(reader)?, loser: Asset::load(reader)?,
+                    participants: Vec::<Id<Actor>>::load(reader)? };
+  Ok(game)
+ }
+}
+
+impl Stored for Game
+{
+ fn save(&self, writer: &mut Writer) -> Result<()>
+ {
+  writer.u8(Self::version())?;
+  self.id.save(writer)?;
+  self.waiting.save(writer)?;
+  self.ante.save(writer)?;
+  self.winner.save(writer)?;
+  self.loser.save(writer)?;
+  writer.vec(&self.participants)
  }
 }
 

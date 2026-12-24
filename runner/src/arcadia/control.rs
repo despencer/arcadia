@@ -95,3 +95,21 @@ impl Variator
  pub fn load(&mut self, reader: &mut Reader) -> Result<()> { self.set( reader.u32()? ); Ok(()) }
  pub fn save(&self, target: &mut Writer) -> Result<()> { target.u32(self.precision) }
 }
+
+pub struct Countdown
+{
+ ticks: u32
+}
+
+impl Countdown
+{
+ pub fn new(start: u32) -> Self { Countdown { ticks: start } }
+ pub fn load(reader: &mut Reader) -> Result<Self> { Ok( Countdown { ticks: reader.u32()? } ) }
+ pub fn save(&self, target: &mut Writer) -> Result<()> { target.u32(self.ticks) }
+ pub fn tick(&mut self) -> bool
+ {
+  if self.ticks > 0
+    { self.ticks -= 1; false }
+  else { true }
+ }
+}

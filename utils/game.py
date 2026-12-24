@@ -1,10 +1,36 @@
 import arcadia
+import values
+import storage
+
+class Game:
+    @classmethod
+    def load(cls, reader):
+        game = cls()
+        if reader.u8() != 1:
+            raise Exception('Unknown version of Game')
+        game.id = storage.read_id(reader)
+        game.waiting = values.Countdown.load(reader)
+        game.ante = values.Asset.load(reader)
+        game.winner = values.Asset.load(reader)
+        game.loser = values.Asset.load(reader)
+        reader.array(game.participants, storage.read_id)
+        return game
+
+    def save(self, writer):
+        writer.u8(1)
+        storage.write_id(self.id, writer)
+        self.waiting.save(writer)
+        self.ante.save(writer)
+        self.winner.save(writer)
+        self.loser.save(writer)
+        writer.array(self.participants, storage.write_id)
 
 class Manager:
     def __init__(self):
         self.ante = arcadia.Sampler()
         self.winner = arcadia.Sampler()
         self.loser = arcadia.Sampler()
+        self.games = []
 
     @classmethod
     def make(cls, jgamer):
@@ -17,14 +43,15 @@ class Manager:
     @classmethod
     def load(cls, reader):
         manager = cls()
-        manager.ante.load(reader)
-        manager.winner.load(reader)
-        manager.loser.load(reader)
+        manager.ante = arcadia.Sampler.load(reader)
+        manager.winner = arcadia.Sampler.load(reader)
+        manager.loser = arcadia.Sampler.load(reader)
+        reader.array(manager.games, Game.load)
         return manager
 
     def save(self, writer):
         self.ante.save(writer)
         self.winner.save(writer)
         self.loser.save(writer)
-
+        writer.array(self.games, Game.save)
 

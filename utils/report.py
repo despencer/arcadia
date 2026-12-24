@@ -14,6 +14,12 @@ def params(actor):
 def messages(alist):
     return "[" + ', '.join(map(str, alist)) + "]"
 
+def gamer(gamer):
+    return f'ante:{gamer.ante}, winner:{gamer.winner}, ante:{gamer.loser}, {len(gamer.games)} games'
+
+def game(game):
+    return f'#{game.id} {game.ante}/{game.winner}/{game.loser} Players:[' + ', '.join(map(str, game.participants)) + ']'
+
 rectype = {1: "UNI", 2:"CMN", 3:"RLM", 4:"WRD", 5:"ACT"}
 
 def report(uni):
@@ -22,7 +28,9 @@ def report(uni):
     for r in uni.commhub.receivers.values():
         print(f'   #{r.receiver.id} {rectype[r.receiver.kind]} {messages(r.messages)}')
     for w in uni.realm.worlds:
-        print(f'World #{w.id}, production {w.production}')
+        print(f'World #{w.id}, production {w.production}\n   Games: {gamer(w.gamer)}')
+        for g in w.gamer.games:
+            print(f'    {game(g)}')
     for a in uni.commune.actors:
         rep = f'Actor #{a.id}, credits {a.credits} at #{a.home} in #{a.commune}\n  {values(a)}\n  {params(a)}\n'
         print(rep)
