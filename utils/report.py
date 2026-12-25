@@ -20,7 +20,7 @@ def gamer(gamer):
 def game(game):
     return f'#{game.id} {game.ante}/{game.winner}/{game.loser} Players:[' + ', '.join(map(str, game.participants)) + ']'
 
-rectype = {1: "UNI", 2:"CMN", 3:"RLM", 4:"WRD", 5:"ACT"}
+rectype = {1: "UNI", 2:"CMN", 3:"RLM", 4:"WRD", 5:"ACT", 6:"GAM"}
 
 def report(uni):
     print(f'Uni #{uni.id} at tick {uni.timetick}, billing {uni.commune.billing}, {len(uni.commune.actors)} actors, commune #{uni.commune.id}, realm #{uni.realm.id}')

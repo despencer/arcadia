@@ -8,6 +8,7 @@ use crate::arcadia::values::{Asset, Seed};
 use crate::arcadia::storage::{Reader, Writer, Factory, Stored};
 use crate::arcadia::places::World;
 use crate::arcadia::register::{Port, Queue, File};
+use crate::arcadia::game::Gaming;
 
 #[derive(Default, Debug)]
 pub struct Gateway
@@ -53,7 +54,17 @@ impl Gateway
                        },
                   _ => {}
                   },
-      _ => {}
+      interface::Universe::Gaming {message} =>
+              match message
+                  {
+                  Gaming::Announcement {id} => 
+                       {
+                       if body.get_credits() > 20
+                          { hub.send(id, Gaming::Apply { id: body.id(), credits:body.take_credits(20) } ); }
+                       },
+                  _ => {}
+                  },
+//      _ => {}
       }
     }
  }

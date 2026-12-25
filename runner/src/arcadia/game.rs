@@ -1,7 +1,8 @@
 use std::io::{Result, Error, ErrorKind};
 use crate::arcadia::common::Id;
 use crate::arcadia::storage::{Reader, Writer, Stored, Factory};
-use crate::arcadia::interface::Hub;
+use crate::arcadia::interface::{Hub, Universe};
+use crate::arcadia::interface;
 use crate::arcadia::actors::Actor;
 use crate::arcadia::control::{Sampler, Countdown, IntervalScheduler};
 use crate::arcadia::places::World;
@@ -64,7 +65,10 @@ impl Manager
 
  pub fn tick(&mut self, hub: &mut Hub)
  {
-  self.games.retain_mut(|game| game.tick());
+  for g in &mut self.games
+    { g.tick(hub); }
+  for g in self.games.extract_if(.., |game| game.schedule())
+    { g.finish(hub); }
   if self.scheduler.tick()
     {
     let game = self.generator.sample(hub);
@@ -90,12 +94,46 @@ impl Game
 
  pub fn announce(&self, target: Id<World>, hub: &mut Hub)
  {
+  hub.register(self.id);
   hub.send(target, Gaming::Announcement { id: self.id } );
  }
 
- pub fn tick(&mut self) -> bool
+ pub fn finish(&self, hub: &mut Hub)
  {
-  !self.waiting.tick()
+  hub.remove(self.id);
+ }
+
+ pub fn tick(&mut self, hub: &mut Hub)
+ {
+  for event in hub.mail(self.id)
+    {
+    match event
+      {
+      Universe::Gaming {message} =>
+              match message
+                  {
+                  Gaming::Apply {id, mut credits} =>
+                      {
+                      if !self.participants.contains(&id) && credits.has(self.ante.value())
+                         { 
+                         self.participants.push(id); 
+                         let rest = credits.take(self.ante.value());
+                         if rest.has(1)
+                             { hub.send(id, interface::Actor::Feed { id: id, amount: rest.value() } ); }
+                         }
+                      else
+                         { hub.send(id, interface::Actor::Feed { id: id, amount: credits.value() } ); }
+                      },
+                  _ => {}
+                  },
+      _ => {}
+      }
+    }
+ }
+
+ pub fn schedule(&mut self) -> bool
+ {
+  self.waiting.tick()
  }
 }
 
@@ -129,11 +167,13 @@ impl Stored for Game
 pub enum Gaming
 {
  Announcement { id: Id<Game>,  },
+ Apply { id: Id<Actor>, credits: Asset, },
 }
 
 impl Gaming
 {
  const ANNOUNCEMENT: u8 = 1;
+ const APPLY:        u8 = 2;
 
  fn version() -> u8 { 1 }
  fn kind(&self) -> u8
@@ -141,6 +181,7 @@ impl Gaming
   match self
     {
     Self::Announcement {..} => Self::ANNOUNCEMENT,
+    Self::Apply {..} => Self::APPLY,
     }
  }
 }
@@ -156,6 +197,7 @@ impl Factory for Gaming
   let gam = match utype
         {
         Self::ANNOUNCEMENT => Self::Announcement { id: Id::<Game>::load(reader)? },
+        Self::APPLY => Self::Apply { id: Id::<Actor>::load(reader)?, credits: Asset::load(reader)?  },
         _ => return Err(Error::new(ErrorKind::InvalidData, "Unknown gaming interface"))
         };
   Ok(gam)
@@ -171,6 +213,7 @@ impl Stored for Gaming
   match self
     {
     Self::Announcement {id} => { id.save(writer)?; },
+    Self::Apply {id, credits} => { id.save(writer)?; credits.save(writer)?; },
     }
   Ok( () )
  }

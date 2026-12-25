@@ -36,7 +36,15 @@ impl World
                       },
                   _ => {}
                   },
-      _ => {}
+      interface::Universe::Gaming {message} =>
+              match message
+                  {
+                  game::Gaming::Announcement {id} =>
+                         for a in &self.actors
+                             { hub.send(*a, game::Gaming::Announcement { id }); },
+                  _ => {}
+                  },
+//      _ => {}
       }
     }
   for a in &self.actors

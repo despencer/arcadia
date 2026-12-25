@@ -16,6 +16,7 @@ class Receiver:
     REALM = 3
     WORLD = 4
     ACTOR = 5
+    GAME = 6
 
     def __init__(self):
         self.kind = 0

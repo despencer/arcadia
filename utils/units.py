@@ -1,6 +1,7 @@
 import yaml
 import comms
 import arcadia
+import values
 
 class SimpleType:
     def __init__(self, name, default):
@@ -297,7 +298,7 @@ class Structure:
     def __init__(self):
         self.kinds = { 'u32':SimpleType('u32', 0), 'u64':SimpleType('u64', 0), 'f32':SimpleType('f32', 0.0), 'bool':SimpleType('bool', False),
                        'Seed':CommonType('Seed', self, arcadia.Seed), 'Sampler':CommonType('Sampler', self, arcadia.Sampler),
-                       'blueprint': CommonType('Blueprint', self, arcadia.BluePrint) }
+                       'blueprint': CommonType('Blueprint', self, arcadia.BluePrint), 'Asset':CommonType('Asset', self, values.Asset) }
         self.unitids = {}
         self.unitnames = {}
         self.valueids = {}

@@ -49,6 +49,7 @@ class Manager:
         manager.loser = arcadia.Sampler.load(reader)
         manager.scheduler = values.IntervalScheduler.load(reader)
         reader.array(manager.games, Game.load)
+        print(len(manager.games))
         return manager
 
     def save(self, writer):

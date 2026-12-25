@@ -125,7 +125,7 @@ pub struct IntervalScheduler
 
 impl IntervalScheduler
 {
- pub fn load(reader: &mut Reader) -> Result<Self> { Ok( IntervalScheduler { period: reader.u32()?, timer: Countdown { ticks: reader.u32()? } } ) }
+ pub fn load(reader: &mut Reader) -> Result<Self> { Ok( IntervalScheduler { period: reader.u32()?, timer: Countdown::load(reader)? } ) }
  pub fn save(&self, writer: &mut Writer) -> Result<()> { writer.u32(self.period)?; self.timer.save(writer) }
  pub fn tick(&mut self) -> bool
  {

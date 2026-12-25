@@ -117,6 +117,13 @@ interfaces:
             parameters:
                 - name: id
                   type: u64
+          - type: Apply
+            id: 2
+            parameters:
+                - name: id
+                  type: u64
+                - name: amount
+                  type: Asset
    - message: Universe
      variants:
           - type: Actor
